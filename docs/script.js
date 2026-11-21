@@ -1,10 +1,7 @@
 function throttle(func, limit) {
   let inThrottle = false;
   return function throttled(...args) {
-    if (inThrottle) {
-      return;
-    }
-
+    if (inThrottle) return;
     func.apply(this, args);
     inThrottle = true;
     setTimeout(() => {
@@ -22,9 +19,7 @@ function resolveI18nValue(dict, path) {
 function initI18n() {
   const languages = window.BF_LANGUAGES || [];
   const translations = window.BF_TRANSLATIONS || {};
-  if (!languages.length || !Object.keys(translations).length) {
-    return;
-  }
+  if (!languages.length || !Object.keys(translations).length) return;
 
   const STORAGE_KEY = "bf_lang";
   const codes = languages.map((l) => l.code);
@@ -35,18 +30,14 @@ function initI18n() {
         .get("lang")
         ?.slice(0, 2)
         .toLowerCase();
-      if (urlLang && codes.includes(urlLang)) {
-        return urlLang;
-      }
+      if (urlLang && codes.includes(urlLang)) return urlLang;
     } catch (e) {
       /* URLSearchParams unavailable */
     }
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && codes.includes(saved)) {
-        return saved;
-      }
+      if (saved && codes.includes(saved)) return saved;
     } catch (e) {
       /* localStorage unavailable */
     }
@@ -54,9 +45,7 @@ function initI18n() {
     const browserLangs = navigator.languages || [navigator.language || "en"];
     for (const bl of browserLangs) {
       const short = bl.slice(0, 2).toLowerCase();
-      if (codes.includes(short)) {
-        return short;
-      }
+      if (codes.includes(short)) return short;
     }
     return "en";
   };
@@ -74,14 +63,10 @@ function initI18n() {
     document.querySelectorAll("[data-i18n-html]").forEach((el) => {
       const value = resolveI18nValue(dict, el.getAttribute("data-i18n-html"));
       if (typeof value === "string") {
-        el.innerHTML = value.replace(
-          "{iOS}",
-          '<span class="gradient-text">iOS</span>',
-        );
+        el.innerHTML = value.replace("{iOS}", '<bdi dir="ltr">iOS</bdi>');
       }
     });
 
-    // Swap localized screenshots and banners: "{lang}" in the template becomes the language code.
     document.querySelectorAll("[data-lang-src]").forEach((el) => {
       const srcset = el.getAttribute("data-lang-srcset");
       if (srcset) {
@@ -95,9 +80,7 @@ function initI18n() {
         .split(";")
         .forEach((pair) => {
           const [attr, key] = pair.split(":").map((part) => part.trim());
-          if (!attr || !key) {
-            return;
-          }
+          if (!attr || !key) return;
           const value = resolveI18nValue(dict, key);
           if (typeof value === "string") {
             el.setAttribute(attr, value);
@@ -109,7 +92,6 @@ function initI18n() {
   const langToggle = document.getElementById("lang-toggle");
   const langMenu = document.getElementById("lang-menu");
   const langSwitcher = document.getElementById("lang-switcher");
-  const currentFlag = document.getElementById("lang-current-flag");
   const currentCode = document.getElementById("lang-current-code");
 
   const closeLangMenu = () => {
@@ -124,7 +106,6 @@ function initI18n() {
     document.documentElement.dir = meta.dir || "ltr";
     applyTranslations(meta.code);
 
-    if (currentFlag) currentFlag.textContent = meta.flag;
     if (currentCode) currentCode.textContent = meta.code.toUpperCase();
 
     langMenu?.querySelectorAll("[data-lang-code]").forEach((btn) => {
@@ -133,7 +114,6 @@ function initI18n() {
       btn.classList.toggle("active", isActive);
     });
 
-    // Point Documentation links at the Help page in the current language.
     document.querySelectorAll("[data-docs-link]").forEach((link) => {
       link.setAttribute("href", `docs/${meta.code}/`);
     });
@@ -159,7 +139,7 @@ function initI18n() {
       button.setAttribute("role", "option");
       button.setAttribute("data-lang-code", lang.code);
       button.className = "lang-option";
-      button.innerHTML = `<span class="lang-flag">${lang.flag}</span><span class="lang-name">${lang.name}</span>`;
+      button.innerHTML = `<span class="lang-name">${lang.name}</span><span class="lang-option-code">${lang.code.toUpperCase()}</span>`;
       button.addEventListener("click", () => {
         setLanguage(lang.code);
         closeLangMenu();
@@ -185,9 +165,7 @@ function initI18n() {
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeLangMenu();
-      }
+      if (event.key === "Escape") closeLangMenu();
     });
   }
 
@@ -202,45 +180,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const navMenu = document.querySelector(".nav-menu");
 
   const setNavbarState = () => {
-    if (!navbar) {
-      return;
-    }
-
-    navbar.classList.toggle("scrolled", window.scrollY > 50);
+    if (!navbar) return;
+    navbar.classList.toggle("scrolled", window.scrollY > 24);
   };
 
   setNavbarState();
-  window.addEventListener("scroll", throttle(setNavbarState, 50));
+  window.addEventListener("scroll", throttle(setNavbarState, 50), {
+    passive: true,
+  });
 
   const closeMobileMenu = () => {
-    if (!navMenu || !navToggle) {
-      return;
-    }
-
+    if (!navMenu || !navToggle) return;
     navMenu.classList.remove("active");
-    navToggle.classList.remove("active");
     navToggle.setAttribute("aria-expanded", "false");
   };
 
   if (navToggle && navMenu) {
     navToggle.addEventListener("click", () => {
       const isOpen = navMenu.classList.toggle("active");
-      navToggle.classList.toggle("active", isOpen);
       navToggle.setAttribute("aria-expanded", String(isOpen));
     });
   }
 
-  const sectionLinks = document.querySelectorAll('a[href^="#"]');
-  sectionLinks.forEach((link) => {
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
     const href = link.getAttribute("href");
-    if (!href || href.length <= 1) {
-      return;
-    }
-
+    if (!href || href.length <= 1) return;
     const target = document.querySelector(href);
-    if (!target) {
-      return;
-    }
+    if (!target) return;
 
     link.addEventListener("click", (event) => {
       event.preventDefault();
@@ -249,112 +215,37 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  const animatedElements = document.querySelectorAll(
-    ".feature-card, .screenshot-card, .use-case-card, .support-card",
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMobileMenu();
+  });
+
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  const revealTargets = document.querySelectorAll(
+    ".card, .screenshot-card, .use-case-card, .pricing-card, .download-panel",
   );
 
-  if ("IntersectionObserver" in window && animatedElements.length > 0) {
+  if (
+    !prefersReducedMotion &&
+    "IntersectionObserver" in window &&
+    revealTargets.length > 0
+  ) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            return;
-          }
-
-          entry.target.style.opacity = "1";
-          entry.target.style.transform = "translateY(0)";
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
           observer.unobserve(entry.target);
         });
       },
-      {
-        threshold: 0.1,
-        rootMargin: "0px 0px -50px 0px",
-      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
     );
 
-    animatedElements.forEach((el) => {
-      el.style.opacity = "0";
-      el.style.transform = "translateY(24px)";
-      el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
+    revealTargets.forEach((el) => {
+      el.classList.add("reveal");
       observer.observe(el);
     });
   }
-
-  const featureCards = document.querySelectorAll(".feature-card");
-  featureCards.forEach((card) => {
-    card.addEventListener("mouseenter", () => {
-      const icon = card.querySelector(".feature-icon");
-      if (icon) {
-        icon.style.transform = "scale(1.08) rotate(4deg)";
-      }
-    });
-
-    card.addEventListener("mouseleave", () => {
-      const icon = card.querySelector(".feature-icon");
-      if (icon) {
-        icon.style.transform = "scale(1) rotate(0deg)";
-      }
-    });
-  });
-
-  const buttons = document.querySelectorAll(".btn");
-  buttons.forEach((button) => {
-    button.addEventListener("click", (event) => {
-      const ripple = document.createElement("span");
-      const rect = button.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height);
-      const x = event.clientX - rect.left - size / 2;
-      const y = event.clientY - rect.top - size / 2;
-
-      ripple.style.width = `${size}px`;
-      ripple.style.height = `${size}px`;
-      ripple.style.left = `${x}px`;
-      ripple.style.top = `${y}px`;
-      ripple.classList.add("ripple");
-
-      button.appendChild(ripple);
-      setTimeout(() => {
-        ripple.remove();
-      }, 600);
-    });
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeMobileMenu();
-    }
-  });
-
-  window.addEventListener("load", () => {
-    document.body.classList.add("loaded");
-  });
-
-  const style = document.createElement("style");
-  style.textContent = `
-        .btn {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .ripple {
-            position: absolute;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(0);
-            animation: ripple-animation 0.6s linear;
-            pointer-events: none;
-        }
-
-        @keyframes ripple-animation {
-            to {
-                transform: scale(4);
-                opacity: 0;
-            }
-        }
-
-        .feature-icon {
-            transition: transform 0.3s ease;
-        }
-    `;
-  document.head.appendChild(style);
 });
