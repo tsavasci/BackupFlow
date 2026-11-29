@@ -501,6 +501,51 @@ img {
     width: 100%;
 }
 
+/* Official Apple App Store Badge */
+.app-store-badge-link {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+    text-decoration: none;
+    line-height: 0;
+    transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease);
+}
+
+.app-store-badge-link:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.app-store-badge-link:active {
+    transform: translateY(0);
+}
+
+.app-store-badge-img {
+    height: 44px;
+    width: auto;
+    display: block;
+    border-radius: 8px;
+}
+
+.hero-actions .app-store-badge-img {
+    height: 44px;
+}
+
+.pricing-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.pricing-footer .app-store-badge-img {
+    height: 44px;
+}
+
+.download-actions .app-store-badge-img {
+    height: 48px;
+}
+
 /* Hero Visual */
 .hero-frame {
     padding: 8px;
@@ -515,6 +560,92 @@ img {
     height: auto;
     border-radius: 12px;
     background-color: var(--bg);
+}
+
+/* Video Showcase Section (Option A) */
+.section-video-showcase {
+    position: relative;
+    padding-top: 48px;
+    padding-bottom: 96px;
+    border-top: 1px solid var(--border);
+}
+
+.video-showcase-wrapper {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.video-showcase-glow {
+    position: absolute;
+    inset: -30px;
+    background: radial-gradient(ellipse at center, rgba(107, 158, 255, 0.18) 0%, rgba(77, 199, 128, 0.08) 45%, transparent 70%);
+    filter: blur(50px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.video-showcase-frame {
+    position: relative;
+    z-index: 1;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface);
+    padding: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.showcase-video {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 12px;
+    display: block;
+    background-color: #07090c;
+}
+
+.video-controls-overlay {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    gap: 8px;
+    z-index: 2;
+    opacity: 0.85;
+    transition: opacity var(--dur-fast) var(--ease);
+}
+
+.video-showcase-frame:hover .video-controls-overlay {
+    opacity: 1;
+}
+
+.video-control-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(14, 16, 19, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.video-control-btn:hover {
+    background: rgba(28, 32, 40, 0.95);
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: scale(1.05);
+}
+
+.video-control-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
 /* Sections */

@@ -157,15 +157,22 @@
                                 Direct, scheduled transfers to Synology, QNAP, TrueNAS, Nextcloud, or any SFTP, WebDAV, and FTP server. Original HEIC, RAW, and MOV files stay on your hardware with a one-time $2.99 purchase.
                             </p>
                             <div class="hero-actions">
-                                <a href="#download" class="btn btn-primary">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                        <polyline points="7 10 12 15 17 10" />
-                                        <line x1="12" x2="12" y1="15" y2="3" />
-                                    </svg>
-                                    <span data-i18n="hero.btnPrimary">Download on App Store</span>
+                                <a
+                                    href="https://apps.apple.com/app/backupflow/id6753620051"
+                                    class="app-store-badge-link"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Download on the App Store"
+                                >
+                                    <img
+                                        src="assets/app-store-badge.svg"
+                                        alt="Download on the App Store"
+                                        class="app-store-badge-img"
+                                        width="156"
+                                        height="46"
+                                    />
                                 </a>
-                                <a href="#features" class="btn btn-secondary" data-i18n="hero.btnSecondary">
+                                <a href="#demo" class="btn btn-secondary" data-i18n="hero.btnSecondary">
                                     See how it works
                                 </a>
                             </div>
@@ -200,6 +207,60 @@
                                 class="hero-banner"
                                 fetchpriority="high"
                             />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Video Showcase Section (Option A) -->
+            <section id="demo" class="section section-video-showcase">
+                <div class="container">
+                    <div class="section-header">
+                        <span class="eyebrow" data-i18n="video.eyebrow">Demo</span>
+                        <h2 class="section-title" data-i18n="video.title">See BackupFlow in action</h2>
+                        <p class="section-subtitle" data-i18n="video.subtitle">
+                            Watch how effortless, fast, and automated backing up your iPhone directly to your personal server really is.
+                        </p>
+                    </div>
+
+                    <div class="video-showcase-wrapper">
+                        <div class="video-showcase-glow" aria-hidden="true"></div>
+                        <div class="video-showcase-frame">
+                            <video
+                                id="preview-video"
+                                class="showcase-video"
+                                autoplay
+                                muted
+                                loop
+                                playsinline
+                                preload="metadata"
+                                poster="assets/live-dashboard.jpg"
+                            >
+                                <source src="assets/backupflow-preview.mp4" type="video/mp4" />
+                                Your browser does not support HTML5 video.
+                            </video>
+                            <div class="video-controls-overlay">
+                                <button type="button" class="video-control-btn" id="video-toggle-play" aria-label="Pause or play video">
+                                    <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor">
+                                        <rect x="6" y="4" width="4" height="16" rx="1" />
+                                        <rect x="14" y="4" width="4" height="16" rx="1" />
+                                    </svg>
+                                    <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                                        <polygon points="5 3 19 12 5 21 5 3" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="video-control-btn" id="video-toggle-sound" aria-label="Toggle mute">
+                                    <svg class="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+                                        <line x1="23" y1="9" x2="17" y2="15"/>
+                                        <line x1="17" y1="9" x2="23" y2="15"/>
+                                    </svg>
+                                    <svg class="icon-unmuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                                        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+                                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -270,11 +331,10 @@
                             </div>
                             <div class="health-preview">
                                 <img
-                                    src="assets/health/en.jpg?v=672"
-                                    data-lang-src="assets/health/{lang}.jpg?v=672"
-                                    width="552"
-                                    height="428"
-                                    alt="Backup Health card showing recent transfer status"
+                                    src="assets/live-dashboard.jpg"
+                                    width="1024"
+                                    height="576"
+                                    alt="BackupFlow live dashboard showing 14-day transferred volume and verified tasks"
                                     loading="lazy"
                                     decoding="async"
                                 />
@@ -663,8 +723,20 @@
                         </ul>
 
                         <div class="pricing-footer">
-                            <a href="#download" class="btn btn-primary btn-full" data-i18n="pricing.btn">
-                                Get BackupFlow on App Store
+                            <a
+                                href="https://apps.apple.com/app/backupflow/id6753620051"
+                                class="app-store-badge-link"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Download on the App Store"
+                            >
+                                <img
+                                    src="assets/app-store-badge.svg"
+                                    alt="Download on the App Store"
+                                    class="app-store-badge-img"
+                                    width="156"
+                                    height="46"
+                                />
                             </a>
                             <p class="pricing-note" data-i18n="pricing.note">
                                 No subscriptions · No in-app purchases · Unlimited transfers
@@ -685,17 +757,19 @@
                             </p>
                             <div class="download-actions">
                                 <a
-                                    href="https://apps.apple.com/us/app/backupflow/id6753620051"
-                                    class="btn btn-primary"
+                                    href="https://apps.apple.com/app/backupflow/id6753620051"
+                                    class="app-store-badge-link"
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    aria-label="Download on the App Store"
                                 >
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                        <polyline points="7 10 12 15 17 10" />
-                                        <line x1="12" x2="12" y1="15" y2="3" />
-                                    </svg>
-                                    <span data-i18n="download.appstoreAlt">Download on the App Store</span>
+                                    <img
+                                        src="assets/app-store-badge.svg"
+                                        alt="Download on the App Store"
+                                        class="app-store-badge-img"
+                                        width="175"
+                                        height="52"
+                                    />
                                 </a>
                             </div>
                         </div>

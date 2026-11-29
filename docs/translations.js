@@ -16,6 +16,11 @@ window.BF_LANGUAGES = [
 
 window.BF_TRANSLATIONS = {
   en: {
+    video: {
+      eyebrow: "Demo",
+      title: "See BackupFlow in action",
+      subtitle: "Watch how effortless and fast direct backup from iPhone to your personal NAS or server feels.",
+    },
     nav: { features: "Features", pricing: "Pricing", support: "Support", download: "Download" },
     hero: {
       title: "Back up iPhone photos and files to your own server",
@@ -97,6 +102,11 @@ window.BF_TRANSLATIONS = {
   },
 
   tr: {
+    video: {
+      eyebrow: "Tanıtım",
+      title: "BackupFlow'u iş başında izleyin",
+      subtitle: "iPhone'unuzdan kişisel NAS veya sunucunuza doğrudan yedeklemenin ne kadar zahmetsiz ve hızlı olduğunu görün.",
+    },
     nav: { features: "Özellikler", pricing: "Fiyatlandırma", support: "Destek", download: "İndir" },
     hero: {
       title: "iPhone fotoğraf ve dosyalarını kendi sunucuna yedekle",
@@ -178,6 +188,11 @@ window.BF_TRANSLATIONS = {
   },
 
   de: {
+    video: {
+      eyebrow: "Demo",
+      title: "BackupFlow in Aktion erleben",
+      subtitle: "Erleben Sie, wie mühelos und schnell die direkte Sicherung vom iPhone auf Ihr eigenes NAS funktioniert.",
+    },
     nav: { features: "Funktionen", pricing: "Preise", support: "Support", download: "Herunterladen" },
     hero: {
       title: "iPhone-Fotos und Dateien auf dem eigenen Server sichern",
@@ -259,6 +274,11 @@ window.BF_TRANSLATIONS = {
   },
 
   fr: {
+    video: {
+      eyebrow: "Démo",
+      title: "Découvrez BackupFlow en action",
+      subtitle: "Voyez à quel point la sauvegarde directe depuis l'iPhone vers votre propre NAS est fluide et rapide.",
+    },
     nav: { features: "Fonctionnalités", pricing: "Tarifs", support: "Support", download: "Télécharger" },
     hero: {
       title: "Sauvegardez vos photos et fichiers iPhone sur votre propre serveur",
@@ -340,6 +360,11 @@ window.BF_TRANSLATIONS = {
   },
 
   es: {
+    video: {
+      eyebrow: "Demostración",
+      title: "Vea BackupFlow en acción",
+      subtitle: "Descubra lo sencillo y rápido que resulta hacer copias de seguridad directas desde el iPhone a su propio NAS.",
+    },
     nav: { features: "Funciones", pricing: "Precios", support: "Soporte", download: "Descargar" },
     hero: {
       title: "Respalda fotos y archivos del iPhone en tu propio servidor",
@@ -421,6 +446,11 @@ window.BF_TRANSLATIONS = {
   },
 
   ru: {
+    video: {
+      eyebrow: "Демо",
+      title: "BackupFlow в действии",
+      subtitle: "Посмотрите, насколько быстро и легко создавать резервные копии с iPhone прямо на ваш личный NAS.",
+    },
     nav: { features: "Функции", pricing: "Тарифы", support: "Поддержка", download: "Скачать" },
     hero: {
       title: "Резервное копирование фото и файлов iPhone на ваш сервер",
@@ -502,6 +532,11 @@ window.BF_TRANSLATIONS = {
   },
 
   ar: {
+    video: {
+      eyebrow: "عرض توضيحي",
+      title: "شاهد BackupFlow أثناء العمل",
+      subtitle: "تعرف على مدى سهولة وسرعة النسخ الاحتياطي المباشر من iPhone إلى خادم NAS الخاص بك.",
+    },
     nav: { features: "الميزات", pricing: "الأسعار", support: "الدعم", download: "تنزيل" },
     hero: {
       title: "انسخ صور وملفات iPhone احتياطياً إلى خادمك الخاص",
@@ -583,6 +618,11 @@ window.BF_TRANSLATIONS = {
   },
 
   zh: {
+    video: {
+      eyebrow: "演示",
+      title: "观看 BackupFlow 实际运行",
+      subtitle: "体验将 iPhone 照片与文件直接备份到个人 NAS 或服务器是多么轻松快速。",
+    },
     nav: { features: "功能", pricing: "价格", support: "支持", download: "下载" },
     hero: {
       title: "将 iPhone 照片和文件直接备份到自己的服务器",
@@ -664,6 +704,11 @@ window.BF_TRANSLATIONS = {
   },
 
   ko: {
+    video: {
+      eyebrow: "데모",
+      title: "BackupFlow 동작 영상",
+      subtitle: "iPhone에서 개인 NAS 또는 서버로 직접 백업하는 과정이 얼마나 간편하고 빠른지 확인해 보세요.",
+    },
     nav: { features: "기능", pricing: "가격", support: "지원", download: "다운로드" },
     hero: {
       title: "iPhone 사진과 파일을 내 서버에 직접 백업",
@@ -745,6 +790,11 @@ window.BF_TRANSLATIONS = {
   },
 
   ja: {
+    video: {
+      eyebrow: "デモ",
+      title: "BackupFlowの動作を見る",
+      subtitle: "iPhoneから自宅のNASやサーバーへ、直接バックアップがいかにスムーズで高速かをご覧ください。",
+    },
     nav: { features: "機能", pricing: "料金", support: "サポート", download: "ダウンロード" },
     hero: {
       title: "iPhoneの写真やファイルを自分のサーバーへ直接バックアップ",
@@ -826,6 +876,11 @@ window.BF_TRANSLATIONS = {
   },
 
   pt: {
+    video: {
+      eyebrow: "Demonstração",
+      title: "Veja o BackupFlow em ação",
+      subtitle: "Veja como é simples e rápido fazer backup direto do iPhone para o seu próprio NAS ou servidor.",
+    },
     nav: { features: "Recursos", pricing: "Preços", support: "Suporte", download: "Baixar" },
     hero: {
       title: "Faça backup de fotos e arquivos do iPhone no seu próprio servidor",
@@ -907,6 +962,11 @@ window.BF_TRANSLATIONS = {
   },
 
   hi: {
+    video: {
+      eyebrow: "डेमो",
+      title: "BackupFlow को एक्शन में देखें",
+      subtitle: "देखें कि iPhone से आपके व्यक्तिगत NAS या सर्वर पर बैकअप लेना कितना आसान और तेज़ है।",
+    },
     nav: { features: "सुविधाएं", pricing: "मूल्य", support: "सहायता", download: "डाउनलोड" },
     hero: {
       title: "iPhone फ़ोटो और फ़ाइलों का सीधे अपने सर्वर पर बैकअप लें",

@@ -248,4 +248,39 @@ document.addEventListener("DOMContentLoaded", () => {
       observer.observe(el);
     });
   }
+
+  // Video showcase controls
+  const video = document.getElementById("preview-video");
+  const playBtn = document.getElementById("video-toggle-play");
+  const soundBtn = document.getElementById("video-toggle-sound");
+
+  if (video && playBtn && soundBtn) {
+    const iconPause = playBtn.querySelector(".icon-pause");
+    const iconPlay = playBtn.querySelector(".icon-play");
+    const iconMuted = soundBtn.querySelector(".icon-muted");
+    const iconUnmuted = soundBtn.querySelector(".icon-unmuted");
+
+    playBtn.addEventListener("click", () => {
+      if (video.paused) {
+        video.play();
+        if (iconPlay) iconPlay.style.display = "none";
+        if (iconPause) iconPause.style.display = "block";
+      } else {
+        video.pause();
+        if (iconPlay) iconPlay.style.display = "block";
+        if (iconPause) iconPause.style.display = "none";
+      }
+    });
+
+    soundBtn.addEventListener("click", () => {
+      video.muted = !video.muted;
+      if (video.muted) {
+        if (iconMuted) iconMuted.style.display = "block";
+        if (iconUnmuted) iconUnmuted.style.display = "none";
+      } else {
+        if (iconMuted) iconMuted.style.display = "none";
+        if (iconUnmuted) iconUnmuted.style.display = "block";
+      }
+    });
+  }
 });
