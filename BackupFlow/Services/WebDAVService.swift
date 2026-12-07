@@ -50,11 +50,13 @@ final class WebDAVService: NSObject, FileProviderDelegate {
             if let error = error {
                 self?.lastError = error
                 self?.logger.error("🌐 Background upload failed: \(error.localizedDescription)")
+                debugLog("❌ WebDAV background upload failed: \(error.localizedDescription)")
                 self?.finishBackgroundUpload(task: task, result: .failure(WebDAVErrorMapper.mapError(error)))
             } else {
                 self?.logger.info("🌐 Background upload completed: \(task.taskDescription ?? "")")
                 if let response = task.response as? HTTPURLResponse,
                    !(200...299).contains(response.statusCode) {
+                    debugLog("❌ WebDAV background upload HTTP \(response.statusCode)")
                     let error = NSError(
                         domain: "WebDAVService",
                         code: response.statusCode,
@@ -362,9 +364,12 @@ final class WebDAVService: NSObject, FileProviderDelegate {
         // Store the provider before testing connection
         self.webdavProvider = provider
         
-        // Store base URL and credentials for background URLSession requests
+        // Store base URL and credentials for foreground/background URLSession requests
         self.currentBaseURL = url
         self.currentCredential = credential
+        self.backgroundSessionDelegate.credential = credential
+        self.backgroundSessionDelegate.allowSelfSigned = self.allowSelfSignedCertificates
+        debugLog("🌐 WebDAV bağlanıyor: \(connectionInfo.scheme)://\(connectionInfo.host):\(port)\(connectionInfo.path) (selfSigned: \(self.allowSelfSignedCertificates))")
         
         self.isConnected = false
         
@@ -665,6 +670,7 @@ final class WebDAVService: NSObject, FileProviderDelegate {
             let delegate = WebDAVBackgroundSessionDelegate(
                 logger: logger,
                 allowSelfSigned: self.allowSelfSignedCertificates,
+                credential: self.currentCredential,
                 onTaskProgress: { [weak self] _, totalBytesSent, totalBytesExpected in
                     let expectedBytes = totalBytesExpected > 0 ? totalBytesExpected : fileSize
                     guard expectedBytes > 0 else { return }
@@ -681,12 +687,14 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                 },
                 onTaskComplete: { task, error in
                     if let error {
+                        debugLog("❌ WebDAV upload failed (\(remotePath)): \(error.localizedDescription)")
                         finish(.failure(WebDAVErrorMapper.mapError(error)))
                         return
                     }
 
                     if let response = task.response as? HTTPURLResponse,
                        !(200...299).contains(response.statusCode) {
+                        debugLog("❌ WebDAV upload HTTP \(response.statusCode) (\(remotePath))")
                         let error = NSError(
                             domain: "WebDAVService",
                             code: response.statusCode,
@@ -733,6 +741,8 @@ final class WebDAVService: NSObject, FileProviderDelegate {
         guard let session = backgroundURLSession else {
             throw BackupServiceError.connectionFailed
         }
+        backgroundSessionDelegate.credential = currentCredential
+        backgroundSessionDelegate.allowSelfSigned = allowSelfSignedCertificates
         let request = try makeUploadRequest(remotePath: remotePath)
 
         // Set current file for UI feedback
@@ -1293,6 +1303,7 @@ final class WebDAVService: NSObject, FileProviderDelegate {
         webdavProvider = nil
         currentBaseURL = nil
         currentCredential = nil
+        backgroundSessionDelegate.credential = nil
         isConnected = false
         lastError = nil
         isBackgroundUploading = false

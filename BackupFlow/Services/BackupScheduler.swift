@@ -91,10 +91,15 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         startWiFiMonitoring()
         debugLog("🔄 BackupFlow: BackupScheduler init tamamlandı (BGTask + Timer hibrit)")
         
-        // Debug: Veritabanındaki tüm görevleri listele
+        // Debug: Veritabanındaki tüm görevleri listele ve önceki oturumdan takılı kalmış durumları sıfırla
         if let container = Self.sharedModelContainer {
             let context = ModelContext(container)
             if let tasks = try? context.fetch(FetchDescriptor<BackupTask>()) {
+                let recoveredCount = Self.reconcileStaleRunningStatuses(in: tasks)
+                if recoveredCount > 0 {
+                    try? context.save()
+                    debugLog("🧹 BackupFlow: Önceki oturumdan takılı kalan \(recoveredCount) görev sıfırlandı")
+                }
                 debugLog("📋 BackupFlow: Veritabanında \(tasks.count) görev bulundu:")
                 for (index, task) in tasks.enumerated() {
                     let statusText = task.isEnabled ? (task.isPaused ? "⏸️ Duraklatılmış" : "✅ Aktif") : "❌ Devre dışı"
@@ -123,6 +128,26 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         }
     }
     
+    /// Resets tasks left in an in-progress state (`.preparing`, `.scanning`, `.uploading`)
+    /// after an unexpected termination or app restart so the user can run or edit them again
+    /// without having to delete and recreate the job.
+    @discardableResult
+    static func reconcileStaleRunningStatuses(in tasks: [BackupTask], excluding activeIDs: Set<UUID> = []) -> Int {
+        var recovered = 0
+        for task in tasks where !activeIDs.contains(task.id) {
+            switch task.backupStatus {
+            case .preparing, .scanning, .uploading:
+                task.backupStatus = .idle
+                task.progress = 0.0
+                task.currentFile = nil
+                recovered += 1
+            case .idle, .completed, .failed, .cancelled:
+                break
+            }
+        }
+        return recovered
+    }
+
     /// Daha uzun ve ağ bağlantısı gerektiren işler için BGProcessing görevi planlar.
     public func scheduleProcessingTask() {
         let identifier = (Bundle.main.bundleIdentifier ?? "tamersavasci.BackupFlow") + ".processing"

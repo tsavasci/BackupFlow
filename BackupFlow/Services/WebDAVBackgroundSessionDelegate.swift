@@ -7,7 +7,7 @@ final class WebDAVBackgroundSessionDelegate: NSObject, URLSessionDelegate, URLSe
     private let onFinishEvents: () -> Void
     private let onTaskProgress: ((URLSessionTask, Int64, Int64) -> Void)?
     private let onTaskComplete: ((URLSessionTask, Error?) -> Void)?
-    private let allowSelfSigned: Bool
+    var allowSelfSigned: Bool
     var credential: URLCredential?
     var pinnedCertHashes: [String]?
 

@@ -1,6 +1,7 @@
 import XCTest
 import Photos
 import FilesProvider
+import OSLog
 @testable import BackupFlow
 
 final class BackupFlowTests: XCTestCase {
@@ -1276,5 +1277,112 @@ final class BackupFlowTests: XCTestCase {
         XCTAssertEqual(result.newFiles, 2)
         XCTAssertEqual(createdDirs, ["/Backup/2026/06"])
         XCTAssertEqual(Set(uploadedPaths), Set(["/Backup/2026/06/new1.jpg", "/Backup/2026/06/new2.jpg"]))
+    }
+
+    func testDebugLogBufferPersistsSanitizedEntriesAcrossRestarts() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("debuglog-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let logURL = tempDir.appendingPathComponent("diagnostics.log")
+        let buffer1 = DebugLogBuffer(storageURL: logURL)
+        buffer1.append("WebDAV upload failed: https://carsten:supersecret@nas.local:5006/photos")
+        buffer1.append("Authorization: Basic dXNlcjpwYXNz")
+        buffer1.flushForTesting()
+
+        // Simulate app restart with a fresh buffer instance reading the same file
+        let buffer2 = DebugLogBuffer(storageURL: logURL)
+        let entries = buffer2.recentEntries()
+        XCTAssertEqual(entries.count, 2)
+        XCTAssertFalse(entries[0].contains("supersecret"))
+        XCTAssertTrue(entries[0].contains("https://carsten:***@nas.local:5006/photos"))
+        XCTAssertFalse(entries[1].contains("dXNlcjpwYXNz"))
+        XCTAssertTrue(entries[1].contains("Authorization: ***"))
+
+        buffer2.clear()
+        buffer2.flushForTesting()
+        XCTAssertTrue(buffer2.recentEntries().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: logURL.path))
+    }
+
+    @MainActor
+    func testReconcileStaleRunningStatusesResetsStuckTasksOnly() {
+        let stuckUploading = BackupTask(
+            sourcePath: "/tmp/source",
+            backupType: .webdav,
+            serverHost: "nas.local",
+            serverPort: 5006,
+            destinationPath: "/backup",
+            frequency: .manual
+        )
+        stuckUploading.backupStatus = .uploading
+        stuckUploading.progress = 0.03
+        stuckUploading.currentFile = "IMG_0001.MOV"
+
+        let stuckPreparing = BackupTask(
+            sourcePath: "/tmp/source",
+            backupType: .webdav,
+            serverHost: "nas.local",
+            serverPort: 5006,
+            destinationPath: "/backup",
+            frequency: .manual
+        )
+        stuckPreparing.backupStatus = .preparing
+        stuckPreparing.progress = 0.01
+
+        let activeTask = BackupTask(
+            sourcePath: "/tmp/source",
+            backupType: .sftp,
+            serverHost: "nas.local",
+            serverPort: 22,
+            destinationPath: "/backup",
+            frequency: .manual
+        )
+        activeTask.backupStatus = .uploading
+        activeTask.progress = 0.5
+
+        let completedTask = BackupTask(
+            sourcePath: "/tmp/source",
+            backupType: .sftp,
+            serverHost: "nas.local",
+            serverPort: 22,
+            destinationPath: "/backup",
+            frequency: .manual
+        )
+        completedTask.backupStatus = .completed
+        completedTask.progress = 1.0
+
+        let recovered = BackupScheduler.reconcileStaleRunningStatuses(
+            in: [stuckUploading, stuckPreparing, activeTask, completedTask],
+            excluding: [activeTask.id]
+        )
+
+        XCTAssertEqual(recovered, 2)
+        XCTAssertEqual(stuckUploading.backupStatus, .idle)
+        XCTAssertEqual(stuckUploading.progress, 0.0)
+        XCTAssertNil(stuckUploading.currentFile)
+        XCTAssertEqual(stuckPreparing.backupStatus, .idle)
+        XCTAssertEqual(activeTask.backupStatus, .uploading)
+        XCTAssertEqual(activeTask.progress, 0.5)
+        XCTAssertEqual(completedTask.backupStatus, .completed)
+    }
+
+    func testWebDAVBackgroundSessionDelegateUpdatesCredentialAndSelfSignedFlag() {
+        let delegate = WebDAVBackgroundSessionDelegate(
+            logger: Logger(subsystem: "com.backupflow.tests", category: "WebDAV"),
+            allowSelfSigned: false,
+            credential: nil,
+            onFinishEvents: {}
+        )
+        XCTAssertFalse(delegate.allowSelfSigned)
+        XCTAssertNil(delegate.credential)
+
+        let cred = URLCredential(user: "carsten", password: "pw", persistence: .forSession)
+        delegate.credential = cred
+        delegate.allowSelfSigned = true
+
+        XCTAssertTrue(delegate.allowSelfSigned)
+        XCTAssertEqual(delegate.credential?.user, "carsten")
     }
 }

@@ -8,8 +8,10 @@ enum BackupDiagnosticsExporter {
         let patterns: [(String, String)] = [
             // URL user:password@host -> user:***@host
             (#"([a-zA-Z][a-zA-Z0-9+\-.]*://[^:\s/@]+:)([^@\s/]+)(@)"#, "$1***$3"),
-            // key=value or key: value for password / token / secret / authorization
-            (#"(?i)\b(password|passwd|pwd|passphrase|secret|token|authorization)\b(\s*[:=]\s*)(\S+)"#, "$1$2***")
+            // Authorization: Basic/Bearer/Digest <token> -> Authorization: ***
+            (#"(?i)\b(authorization)\b(\s*[:=]\s*)(?:(?:basic|bearer|digest)\s+)?\S+"#, "$1$2***"),
+            // key=value or key: value for password / token / secret
+            (#"(?i)\b(password|passwd|pwd|passphrase|secret|token)\b(\s*[:=]\s*)(\S+)"#, "$1$2***")
         ]
         for (pattern, replacement) in patterns {
             if let regex = try? NSRegularExpression(pattern: pattern) {
