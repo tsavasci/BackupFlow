@@ -534,10 +534,10 @@
 "onboarding.skip" = "Überspringen";
 "onboarding.next" = "Weiter";
 "onboarding.get_started" = "Loslegen";
-"onboarding.slide1.badge" = "NEUES DESIGN • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry Kontrollzentrum";
-"onboarding.slide1.subtitle" = "Überwachen Sie alle Backups in Echtzeit mit dem neuen Dark-Glass-Cockpit, Live-Transferkurven und dem Protokoll-Statusring.";
-"onboarding.slide2.badge" = "NEU • INTELLIGENTE WIEDERHERSTELLUNG";
+"onboarding.slide1.badge" = "BACKUP-ÜBERSICHT";
+"onboarding.slide1.title" = "Alle Backups an einem Ort";
+"onboarding.slide1.subtitle" = "Verwalten Sie alle FTP-, SFTP- und WebDAV-Aufgaben mit 14-Tage-Transferdiagramm, Live-Fortschritt und schnellen Wischgesten zum Starten, Bearbeiten oder Stoppen.";
+"onboarding.slide2.badge" = "SMART RESTORE";
 "onboarding.slide2.title" = "Smart Restore & Differenzanalyse";
 "onboarding.slide2.subtitle" = "Vergleichen Sie Server-Backups mit Ihrem Gerät. Erkennen Sie fehlende Fotos oder Dateien sofort und stellen Sie sie nach Zeitraum wieder her.";
 "onboarding.slide2.highlight" = "Datumsfilter & SHA-256-Integritätsprüfung";

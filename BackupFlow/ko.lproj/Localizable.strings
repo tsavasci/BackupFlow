@@ -537,10 +537,10 @@
 "onboarding.skip" = "건너뛰기";
 "onboarding.next" = "다음";
 "onboarding.get_started" = "시작하기";
-"onboarding.slide1.badge" = "새로운 인터페이스 • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry 컨트롤 허브";
-"onboarding.slide1.subtitle" = "새로워진 다크 글래스 디자인, 실시간 전송 그래프, 프로토콜 상태 링으로 모든 백업을 한눈에 관리하세요.";
-"onboarding.slide2.badge" = "신규 기능 • 스마트 복원";
+"onboarding.slide1.badge" = "백업 대시보드";
+"onboarding.slide1.title" = "모든 백업을 한눈에 관리";
+"onboarding.slide1.subtitle" = "14일 전송 그래프, 실시간 진행률 추적, 스와이프로 빠른 실행·편집·중지까지 모든 FTP, SFTP, WebDAV 작업을 간편하게 관리하세요.";
+"onboarding.slide2.badge" = "스마트 복원";
 "onboarding.slide2.title" = "스마트 복원 및 차이 분석";
 "onboarding.slide2.subtitle" = "서버 백업과 기기를 비교하여 누락된 사진이나 파일을 즉시 찾아내고 날짜 범위별로 손쉽게 복원하세요.";
 "onboarding.slide2.highlight" = "날짜 범위 필터 및 SHA-256 무결성 검증";

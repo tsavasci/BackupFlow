@@ -1184,14 +1184,11 @@ final class SFTPService: NSObject, @unchecked Sendable {
         passphrase: String?
     ) throws -> SSHAuthenticationMethod {
         if let rawKey = privateKey?.trimmingCharacters(in: .whitespacesAndNewlines), !rawKey.isEmpty {
-            let decryptionKey = passphrase.flatMap { $0.isEmpty ? nil : $0.data(using: .utf8) }
-            if let ed25519Key = try? Curve25519.Signing.PrivateKey(sshEd25519: rawKey, decryptionKey: decryptionKey) {
-                return .ed25519(username: username, privateKey: ed25519Key)
-            }
-            if let rsaKey = try? Insecure.RSA.PrivateKey(sshRsa: rawKey, decryptionKey: decryptionKey) {
-                return .rsa(username: username, privateKey: rsaKey)
-            }
-            throw makeSFTPError(.authentication, details: "Invalid or unsupported SSH private key (Ed25519/RSA).")
+            return try SSHPrivateKeyParser.makeAuthenticationMethod(
+                username: username,
+                rawKey: rawKey,
+                passphrase: passphrase
+            )
         }
 
         guard let password else {
@@ -1484,4 +1481,456 @@ private final class VoidResumptionManager: @unchecked Sendable {
         return false
     }
 }
+
+// MARK: - SSH Private Key Parser (OpenSSH, PKCS#8, PKCS#1 RSA, SEC1 ECDSA)
+
+enum SSHPrivateKeyParser {
+    private static let ed25519OID: [UInt8] = [0x2B, 0x65, 0x70] // 1.3.101.112
+    private static let rsaOID: [UInt8] = [0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01] // 1.2.840.113549.1.1.1
+
+    static func makeAuthenticationMethod(
+        username: String,
+        rawKey: String,
+        passphrase: String?
+    ) throws -> SSHAuthenticationMethod {
+        let normalized = normalizePEM(rawKey)
+        let decryptionKey = passphrase.flatMap { $0.isEmpty ? nil : $0.data(using: .utf8) }
+
+        if normalized.contains("-----BEGIN ENCRYPTED PRIVATE KEY-----") {
+            throw makeSFTPError(
+                .authentication,
+                details: "Encrypted PKCS#8 keys are not supported. Convert to OpenSSH format (ssh-keygen -p -m OPENSSH) or use an unencrypted PKCS#8 key."
+            )
+        }
+
+        // 1. OpenSSH format (-----BEGIN OPENSSH PRIVATE KEY-----)
+        if let cleanOpenSSH = extractCleanPEM(
+            from: normalized,
+            begin: "-----BEGIN OPENSSH PRIVATE KEY-----",
+            end: "-----END OPENSSH PRIVATE KEY-----"
+        ) {
+            if let ed25519Key = try? Curve25519.Signing.PrivateKey(sshEd25519: cleanOpenSSH, decryptionKey: decryptionKey) {
+                return .ed25519(username: username, privateKey: ed25519Key)
+            }
+            if let rsaKey = try? Insecure.RSA.PrivateKey(sshRsa: cleanOpenSSH, decryptionKey: decryptionKey) {
+                return .rsa(username: username, privateKey: rsaKey)
+            }
+            if let ecdsaAuth = try? parseUnencryptedOpenSSHECDSA(pem: cleanOpenSSH, username: username) {
+                return ecdsaAuth
+            }
+            throw makeSFTPError(
+                .authentication,
+                details: diagnoseOpenSSHFailure(pem: cleanOpenSSH, hasPassphrase: decryptionKey != nil)
+            )
+        }
+
+        // 2. PKCS#8 format (-----BEGIN PRIVATE KEY-----): Ed25519, RSA, ECDSA (P256/P384/P521)
+        if let pkcs8PEM = extractCleanPEM(
+            from: normalized,
+            begin: "-----BEGIN PRIVATE KEY-----",
+            end: "-----END PRIVATE KEY-----"
+        ), let der = decodePEMBody(pkcs8PEM, begin: "-----BEGIN PRIVATE KEY-----", end: "-----END PRIVATE KEY-----") {
+            if let auth = try? parseECDSAPEM(pkcs8PEM, username: username) {
+                return auth
+            }
+            if let auth = try parsePKCS8DER(der, username: username) {
+                return auth
+            }
+            throw makeSFTPError(.authentication, details: "Unsupported PKCS#8 private key algorithm (supported: Ed25519, RSA, ECDSA P-256/P-384/P-521).")
+        }
+
+        // 3. Classic PKCS#1 RSA PEM (-----BEGIN RSA PRIVATE KEY-----)
+        if let rsaPEM = extractCleanPEM(
+            from: normalized,
+            begin: "-----BEGIN RSA PRIVATE KEY-----",
+            end: "-----END RSA PRIVATE KEY-----"
+        ) {
+            if normalized.contains("ENCRYPTED") || normalized.contains("DEK-Info:") {
+                throw makeSFTPError(
+                    .authentication,
+                    details: "Encrypted legacy PEM RSA keys are not supported. Convert to OpenSSH format (ssh-keygen -p -m OPENSSH)."
+                )
+            }
+            if let der = decodePEMBody(rsaPEM, begin: "-----BEGIN RSA PRIVATE KEY-----", end: "-----END RSA PRIVATE KEY-----"),
+               let rsaKey = try? parsePKCS1RSADER(der) {
+                return .rsa(username: username, privateKey: rsaKey)
+            }
+            throw makeSFTPError(.authentication, details: "Invalid PKCS#1 RSA private key.")
+        }
+
+        // 4. Classic SEC1 EC PEM (-----BEGIN EC PRIVATE KEY-----)
+        if let ecPEM = extractCleanPEM(
+            from: normalized,
+            begin: "-----BEGIN EC PRIVATE KEY-----",
+            end: "-----END EC PRIVATE KEY-----"
+        ) {
+            if let auth = try? parseECDSAPEM(ecPEM, username: username) {
+                return auth
+            }
+            throw makeSFTPError(.authentication, details: "Invalid or unsupported EC private key (supported: P-256, P-384, P-521).")
+        }
+
+        throw makeSFTPError(.authentication, details: "Invalid or unsupported SSH private key (OpenSSH/PKCS#8/PEM for Ed25519, RSA, ECDSA).")
+    }
+
+    // MARK: - PEM Normalization
+
+    private static func normalizePEM(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Extracts a PEM block, strips extraneous whitespace/CR from the Base64 payload,
+    /// and wraps lines at 64 characters (RFC 7468) so Citadel and swift-crypto PEM parsers
+    /// never fail on CRLF, copy-paste spaces, or unwrapped lines.
+    private static func extractCleanPEM(from text: String, begin: String, end: String) -> String? {
+        guard let startRange = text.range(of: begin),
+              let endRange = text.range(of: end, range: startRange.upperBound..<text.endIndex) else {
+            return nil
+        }
+        let base64 = String(text[startRange.upperBound..<endRange.lowerBound].filter { !$0.isWhitespace })
+        guard !base64.isEmpty else { return nil }
+        var lines: [Substring] = []
+        var idx = base64.startIndex
+        while idx < base64.endIndex {
+            let next = base64.index(idx, offsetBy: 64, limitedBy: base64.endIndex) ?? base64.endIndex
+            lines.append(base64[idx..<next])
+            idx = next
+        }
+        return "\(begin)\n\(lines.joined(separator: "\n"))\n\(end)"
+    }
+
+    private static func decodePEMBody(_ cleanPEM: String, begin: String, end: String) -> Data? {
+        guard let startRange = cleanPEM.range(of: begin),
+              let endRange = cleanPEM.range(of: end, range: startRange.upperBound..<cleanPEM.endIndex) else {
+            return nil
+        }
+        let base64 = cleanPEM[startRange.upperBound..<endRange.lowerBound].filter { !$0.isWhitespace }
+        return Data(base64Encoded: String(base64))
+    }
+
+    // MARK: - ECDSA PEM (PKCS#8 & SEC1)
+
+    private static func parseECDSAPEM(_ pem: String, username: String) throws -> SSHAuthenticationMethod? {
+        if let p256 = try? P256.Signing.PrivateKey(pemRepresentation: pem) {
+            return .p256(username: username, privateKey: p256)
+        }
+        if let p384 = try? P384.Signing.PrivateKey(pemRepresentation: pem) {
+            return .p384(username: username, privateKey: p384)
+        }
+        if let p521 = try? P521.Signing.PrivateKey(pemRepresentation: pem) {
+            return .p521(username: username, privateKey: p521)
+        }
+        return nil
+    }
+
+    // MARK: - PKCS#8 DER (Ed25519 & RSA)
+
+    private static func parsePKCS8DER(_ der: Data, username: String) throws -> SSHAuthenticationMethod? {
+        var root = DERReader(der)
+        guard var seq = root.readSequence() else { return nil }
+        guard seq.readInteger() != nil else { return nil } // version
+        guard var algSeq = seq.readSequence(),
+              let oid = algSeq.readOID() else { return nil }
+        guard let privateKeyOctets = seq.readOctetString() else { return nil }
+
+        if oid == ed25519OID {
+            // RFC 8410 wraps the 32-byte Ed25519 seed inside a nested OCTET STRING.
+            let seed: Data
+            if privateKeyOctets.count == 32 {
+                seed = privateKeyOctets
+            } else {
+                var inner = DERReader(privateKeyOctets)
+                guard let nested = inner.readOctetString(), nested.count == 32 else { return nil }
+                seed = nested
+            }
+            let key = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+            return .ed25519(username: username, privateKey: key)
+        }
+
+        if oid == rsaOID {
+            let rsaKey = try parsePKCS1RSADER(privateKeyOctets)
+            return .rsa(username: username, privateKey: rsaKey)
+        }
+
+        return nil
+    }
+
+    // MARK: - PKCS#1 RSA DER -> OpenSSH ssh-rsa PEM (for Citadel)
+
+    private static func parsePKCS1RSADER(_ der: Data) throws -> Insecure.RSA.PrivateKey {
+        var root = DERReader(der)
+        guard var seq = root.readSequence(),
+              seq.readInteger() != nil, // version
+              let n = seq.readInteger(),
+              let e = seq.readInteger(),
+              let d = seq.readInteger(),
+              let p = seq.readInteger(),
+              let q = seq.readInteger(),
+              seq.readInteger() != nil, // d mod (p-1)
+              seq.readInteger() != nil, // d mod (q-1)
+              let iqmp = seq.readInteger() else {
+            throw makeSFTPError(.authentication, details: "Invalid RSA DER structure.")
+        }
+
+        let openSSHPEM = buildUnencryptedOpenSSHRSAPEM(n: n, e: e, d: d, iqmp: iqmp, p: p, q: q)
+        return try Insecure.RSA.PrivateKey(sshRsa: openSSHPEM, decryptionKey: nil)
+    }
+
+    private static func buildUnencryptedOpenSSHRSAPEM(
+        n: Data, e: Data, d: Data, iqmp: Data, p: Data, q: Data
+    ) -> String {
+        func sshMPInt(_ raw: Data) -> Data {
+            var bytes = Array(raw)
+            while bytes.count > 1 && bytes[0] == 0x00 && (bytes[1] & 0x80) == 0 {
+                bytes.removeFirst()
+            }
+            if let first = bytes.first, (first & 0x80) != 0 {
+                bytes.insert(0x00, at: 0)
+            }
+            return Data(bytes)
+        }
+
+        func appendSSHString(_ data: Data, to out: inout Data) {
+            var len = UInt32(data.count).bigEndian
+            out.append(Data(bytes: &len, count: 4))
+            out.append(data)
+        }
+
+        func appendSSHString(_ text: String, to out: inout Data) {
+            appendSSHString(Data(text.utf8), to: &out)
+        }
+
+        let nMP = sshMPInt(n)
+        let eMP = sshMPInt(e)
+        let dMP = sshMPInt(d)
+        let iqmpMP = sshMPInt(iqmp)
+        let pMP = sshMPInt(p)
+        let qMP = sshMPInt(q)
+
+        var pubBlob = Data()
+        appendSSHString("ssh-rsa", to: &pubBlob)
+        appendSSHString(eMP, to: &pubBlob)
+        appendSSHString(nMP, to: &pubBlob)
+
+        var privBlob = Data()
+        var check = UInt32(0x12345678).bigEndian
+        privBlob.append(Data(bytes: &check, count: 4))
+        privBlob.append(Data(bytes: &check, count: 4))
+        appendSSHString("ssh-rsa", to: &privBlob)
+        appendSSHString(nMP, to: &privBlob)
+        appendSSHString(eMP, to: &privBlob)
+        appendSSHString(dMP, to: &privBlob)
+        appendSSHString(iqmpMP, to: &privBlob)
+        appendSSHString(pMP, to: &privBlob)
+        appendSSHString(qMP, to: &privBlob)
+        appendSSHString("", to: &privBlob) // comment
+
+        let padCount = (8 - (privBlob.count % 8)) % 8
+        if padCount > 0 {
+            for i in 1...padCount {
+                privBlob.append(UInt8(i))
+            }
+        }
+
+        var blob = Data("openssh-key-v1".utf8)
+        blob.append(0x00)
+        appendSSHString("none", to: &blob) // cipher
+        appendSSHString("none", to: &blob) // kdf
+        appendSSHString(Data(), to: &blob) // kdf options
+        var keyCount = UInt32(1).bigEndian
+        blob.append(Data(bytes: &keyCount, count: 4))
+        appendSSHString(pubBlob, to: &blob)
+        appendSSHString(privBlob, to: &blob)
+
+        return "-----BEGIN OPENSSH PRIVATE KEY-----\n\(blob.base64EncodedString())\n-----END OPENSSH PRIVATE KEY-----"
+    }
+
+    // MARK: - OpenSSH ECDSA (Unencrypted) & Diagnostics
+
+    private static func parseUnencryptedOpenSSHECDSA(pem: String, username: String) throws -> SSHAuthenticationMethod? {
+        guard let data = decodePEMBody(pem, begin: "-----BEGIN OPENSSH PRIVATE KEY-----", end: "-----END OPENSSH PRIVATE KEY-----") else {
+            return nil
+        }
+        var reader = SSHBinaryReader(data)
+        guard reader.readMagic("openssh-key-v1"),
+              let cipher = reader.readString(), cipher == "none",
+              let kdf = reader.readString(), kdf == "none",
+              reader.readBytes() != nil, // kdf options
+              let keyCount = reader.readUInt32(), keyCount == 1,
+              reader.readBytes() != nil, // public key blob
+              let privBlob = reader.readBytes() else {
+            return nil
+        }
+
+        var priv = SSHBinaryReader(privBlob)
+        guard let c0 = priv.readUInt32(), let c1 = priv.readUInt32(), c0 == c1,
+              let keyType = priv.readString(),
+              priv.readString() != nil, // curve name
+              priv.readBytes() != nil,  // public point Q
+              let scalarRaw = priv.readBytes() else {
+            return nil
+        }
+
+        func fixedScalar(_ raw: Data, size: Int) -> Data? {
+            var bytes = Array(raw)
+            while bytes.count > size && bytes.first == 0x00 {
+                bytes.removeFirst()
+            }
+            guard bytes.count <= size else { return nil }
+            if bytes.count < size {
+                bytes.insert(contentsOf: repeatElement(0x00, count: size - bytes.count), at: 0)
+            }
+            return Data(bytes)
+        }
+
+        switch keyType {
+        case "ecdsa-sha2-nistp256":
+            guard let scalar = fixedScalar(scalarRaw, size: 32) else { return nil }
+            return .p256(username: username, privateKey: try P256.Signing.PrivateKey(rawRepresentation: scalar))
+        case "ecdsa-sha2-nistp384":
+            guard let scalar = fixedScalar(scalarRaw, size: 48) else { return nil }
+            return .p384(username: username, privateKey: try P384.Signing.PrivateKey(rawRepresentation: scalar))
+        case "ecdsa-sha2-nistp521":
+            guard let scalar = fixedScalar(scalarRaw, size: 66) else { return nil }
+            return .p521(username: username, privateKey: try P521.Signing.PrivateKey(rawRepresentation: scalar))
+        default:
+            return nil
+        }
+    }
+
+    private static func diagnoseOpenSSHFailure(pem: String, hasPassphrase: Bool) -> String {
+        guard let data = decodePEMBody(pem, begin: "-----BEGIN OPENSSH PRIVATE KEY-----", end: "-----END OPENSSH PRIVATE KEY-----") else {
+            return "Invalid OpenSSH private key (malformed Base64 payload)."
+        }
+        var reader = SSHBinaryReader(data)
+        guard reader.readMagic("openssh-key-v1"),
+              let cipher = reader.readString(),
+              let kdf = reader.readString(),
+              let kdfOptions = reader.readBytes() else {
+            return "Invalid OpenSSH private key header."
+        }
+        if cipher != "none" && !hasPassphrase {
+            return "Encrypted SSH key requires a passphrase."
+        }
+        if cipher != "none" && cipher != "aes128-ctr" && cipher != "aes256-ctr" {
+            return "Unsupported OpenSSH cipher '\(cipher)'. Re-save with ssh-keygen -p -o or use an unencrypted key."
+        }
+        if kdf == "bcrypt" {
+            var kdfReader = SSHBinaryReader(kdfOptions)
+            _ = kdfReader.readBytes() // salt
+            if let rounds = kdfReader.readUInt32(), rounds >= 32 {
+                return "Unsupported OpenSSH bcrypt rounds (\(rounds); maximum supported is 31). Re-save with ssh-keygen -p -a 16."
+            }
+            if hasPassphrase {
+                return "Incorrect passphrase or unsupported encrypted key type."
+            }
+        }
+        return "Invalid or unsupported SSH private key (supported: Ed25519, RSA, ECDSA P-256/P-384/P-521)."
+    }
+
+    // MARK: - Minimal DER & SSH Binary Readers
+
+    private struct DERReader {
+        private let bytes: [UInt8]
+        private var offset: Int = 0
+
+        init(_ data: Data) {
+            self.bytes = Array(data)
+        }
+
+        private mutating func readTLV() -> (tag: UInt8, content: Data)? {
+            guard offset < bytes.count else { return nil }
+            let tag = bytes[offset]
+            offset += 1
+            guard offset < bytes.count else { return nil }
+            let firstLen = bytes[offset]
+            offset += 1
+
+            let length: Int
+            if firstLen < 0x80 {
+                length = Int(firstLen)
+            } else {
+                let count = Int(firstLen & 0x7F)
+                guard count >= 1, count <= 4, offset + count <= bytes.count else { return nil }
+                var value = 0
+                for _ in 0..<count {
+                    value = (value << 8) | Int(bytes[offset])
+                    offset += 1
+                }
+                length = value
+            }
+
+            guard length >= 0, offset + length <= bytes.count else { return nil }
+            let slice = Data(bytes[offset..<(offset + length)])
+            offset += length
+            return (tag, slice)
+        }
+
+        mutating func readSequence() -> DERReader? {
+            guard let tlv = readTLV(), tlv.tag == 0x30 else { return nil }
+            return DERReader(tlv.content)
+        }
+
+        mutating func readInteger() -> Data? {
+            guard let tlv = readTLV(), tlv.tag == 0x02 else { return nil }
+            return tlv.content
+        }
+
+        mutating func readOctetString() -> Data? {
+            guard let tlv = readTLV(), tlv.tag == 0x04 else { return nil }
+            return tlv.content
+        }
+
+        mutating func readOID() -> [UInt8]? {
+            guard let tlv = readTLV(), tlv.tag == 0x06 else { return nil }
+            return Array(tlv.content)
+        }
+    }
+
+    private struct SSHBinaryReader {
+        private let bytes: [UInt8]
+        private var offset: Int = 0
+
+        init(_ data: Data) {
+            self.bytes = Array(data)
+        }
+
+        mutating func readMagic(_ magic: String) -> Bool {
+            let expected = Array(magic.utf8) + [0x00]
+            guard offset + expected.count <= bytes.count else { return false }
+            let matched = Array(bytes[offset..<(offset + expected.count)]) == expected
+            if matched { offset += expected.count }
+            return matched
+        }
+
+        mutating func readUInt32() -> UInt32? {
+            guard offset + 4 <= bytes.count else { return nil }
+            let val = (UInt32(bytes[offset]) << 24)
+                | (UInt32(bytes[offset + 1]) << 16)
+                | (UInt32(bytes[offset + 2]) << 8)
+                | UInt32(bytes[offset + 3])
+            offset += 4
+            return val
+        }
+
+        mutating func readBytes() -> Data? {
+            guard let len = readUInt32() else { return nil }
+            let count = Int(len)
+            guard count >= 0, offset + count <= bytes.count else { return nil }
+            let data = Data(bytes[offset..<(offset + count)])
+            offset += count
+            return data
+        }
+
+        mutating func readString() -> String? {
+            guard let data = readBytes() else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
+    }
+}
+
 

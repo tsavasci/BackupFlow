@@ -514,10 +514,10 @@
 "onboarding.skip" = "Atla";
 "onboarding.next" = "İleri";
 "onboarding.get_started" = "Keşfetmeye Başla";
-"onboarding.slide1.badge" = "YENİ ARAYÜZ • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry Kontrol Merkezi";
-"onboarding.slide1.subtitle" = "Yenilenen koyu cam tasarım, canlı aktarım grafikleri ve protokol bazlı sağlık halkasıyla tüm yedeklemelerinizi tek ekrandan gerçek zamanlı yönetin.";
-"onboarding.slide2.badge" = "YENİ ÖZELLİK • AKILLI KURTARMA";
+"onboarding.slide1.badge" = "GÖSTERGE PANELİ";
+"onboarding.slide1.title" = "Tüm Yedeklemeleriniz Tek Ekranda";
+"onboarding.slide1.subtitle" = "14 günlük aktarım grafiği, canlı ilerleme takibi ve tek dokunuşla başlatma, düzenleme veya durdurma ile tüm FTP, SFTP ve WebDAV görevlerinizi yönetin.";
+"onboarding.slide2.badge" = "AKILLI GERİ YÜKLEME";
 "onboarding.slide2.title" = "Akıllı Geri Yükleme & Fark Analizi";
 "onboarding.slide2.subtitle" = "Sunucudaki yedeklerinizi cihazınızla karşılaştırın. Silinmiş fotoğraf veya dosyaları tek dokunuşla tespit edip tarih aralığına göre geri yükleyin.";
 "onboarding.slide2.highlight" = "Tarih aralığı filtresi ve SHA-256 doğrulama";

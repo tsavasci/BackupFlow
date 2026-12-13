@@ -36,7 +36,8 @@ struct SettingsView: View {
             .init(code: "pt", name: "Português"),
             .init(code: "ru", name: "Русский"),
             .init(code: "tr", name: "Türkçe"),
-            .init(code: "zh", name: "中文")
+            .init(code: "zh", name: "简体中文"),
+            .init(code: "zh-Hant", name: "繁體中文")
         ]
     }
 

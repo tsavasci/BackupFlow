@@ -2,6 +2,9 @@ import XCTest
 import Photos
 import FilesProvider
 import OSLog
+import Crypto
+import Security
+import Citadel
 @testable import BackupFlow
 
 final class BackupFlowTests: XCTestCase {
@@ -1384,5 +1387,98 @@ final class BackupFlowTests: XCTestCase {
 
         XCTAssertTrue(delegate.allowSelfSigned)
         XCTAssertEqual(delegate.credential?.user, "carsten")
+    }
+
+    func testSFTPAuthMethodSupportsCRLFOpenSSHPKCS8Ed25519ECDSAAndRSA() throws {
+        // 1. OpenSSH Ed25519 with Windows CRLF line endings, BOM, and extra whitespace
+        let edKey = Curve25519.Signing.PrivateKey()
+        let openSSHWithCRLF = "\u{FEFF}  " + edKey.makeSSHRepresentation().replacingOccurrences(of: "\n", with: "\r\n  ") + "\r\n"
+        _ = try SFTPService.makeAuthenticationMethod(
+            username: "tester",
+            password: nil,
+            privateKey: openSSHWithCRLF,
+            passphrase: nil
+        )
+
+        // 2. PKCS#8 Ed25519 (RFC 8410: -----BEGIN PRIVATE KEY-----)
+        var pkcs8EdDER = Data([
+            0x30, 0x2E, // SEQUENCE (46 bytes)
+            0x02, 0x01, 0x00, // INTEGER 0
+            0x30, 0x05, 0x06, 0x03, 0x2B, 0x65, 0x70, // SEQUENCE { OID 1.3.101.112 }
+            0x04, 0x22, // OCTET STRING (34 bytes)
+            0x04, 0x20  // nested OCTET STRING (32-byte seed)
+        ])
+        pkcs8EdDER.append(edKey.rawRepresentation)
+        let pkcs8EdPEM = "-----BEGIN PRIVATE KEY-----\r\n\(pkcs8EdDER.base64EncodedString())\r\n-----END PRIVATE KEY-----\r\n"
+        _ = try SFTPService.makeAuthenticationMethod(
+            username: "tester",
+            password: nil,
+            privateKey: pkcs8EdPEM,
+            passphrase: nil
+        )
+
+        // 3. PKCS#8 ECDSA P-256 (-----BEGIN PRIVATE KEY-----)
+        let p256Key = P256.Signing.PrivateKey()
+        _ = try SFTPService.makeAuthenticationMethod(
+            username: "tester",
+            password: nil,
+            privateKey: p256Key.pemRepresentation,
+            passphrase: nil
+        )
+
+        // 4. Real 2048-bit RSA key as PKCS#1 (BEGIN RSA PRIVATE KEY) and PKCS#8 (BEGIN PRIVATE KEY)
+        let rsaAttrs: [String: Any] = [
+            kSecAttrKeyType as String: kSecAttrKeyTypeRSA,
+            kSecAttrKeySizeInBits as String: 2048
+        ]
+        var cfError: Unmanaged<CFError>?
+        let secKey = try XCTUnwrap(SecKeyCreateRandomKey(rsaAttrs as CFDictionary, &cfError))
+        let pkcs1DER = try XCTUnwrap(SecKeyCopyExternalRepresentation(secKey, &cfError) as Data?)
+
+        let pkcs1PEM = "-----BEGIN RSA PRIVATE KEY-----\n\(pkcs1DER.base64EncodedString())\n-----END RSA PRIVATE KEY-----\n"
+        _ = try SFTPService.makeAuthenticationMethod(
+            username: "tester",
+            password: nil,
+            privateKey: pkcs1PEM,
+            passphrase: nil
+        )
+
+        func derLength(_ count: Int) -> Data {
+            if count < 0x80 { return Data([UInt8(count)]) }
+            if count < 0x100 { return Data([0x81, UInt8(count)]) }
+            return Data([0x82, UInt8((count >> 8) & 0xFF), UInt8(count & 0xFF)])
+        }
+        var rsaOctet = Data([0x04])
+        rsaOctet.append(derLength(pkcs1DER.count))
+        rsaOctet.append(pkcs1DER)
+        var pkcs8Body = Data([
+            0x02, 0x01, 0x00,
+            0x30, 0x0D, 0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01, 0x05, 0x00
+        ])
+        pkcs8Body.append(rsaOctet)
+        var pkcs8RSADER = Data([0x30])
+        pkcs8RSADER.append(derLength(pkcs8Body.count))
+        pkcs8RSADER.append(pkcs8Body)
+
+        let pkcs8RSAPEM = "-----BEGIN PRIVATE KEY-----\n\(pkcs8RSADER.base64EncodedString())\n-----END PRIVATE KEY-----\n"
+        _ = try SFTPService.makeAuthenticationMethod(
+            username: "tester",
+            password: nil,
+            privateKey: pkcs8RSAPEM,
+            passphrase: nil
+        )
+
+        // 5. Encrypted PKCS#8 surfaces a clear diagnostic message
+        let encryptedPKCS8 = "-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----"
+        XCTAssertThrowsError(
+            try SFTPService.makeAuthenticationMethod(
+                username: "tester",
+                password: nil,
+                privateKey: encryptedPKCS8,
+                passphrase: "secret"
+            )
+        ) { error in
+            XCTAssertTrue(error.localizedDescription.contains("Encrypted PKCS#8"))
+        }
     }
 }

@@ -534,10 +534,10 @@
 "onboarding.skip" = "تخطي";
 "onboarding.next" = "التالي";
 "onboarding.get_started" = "ابدأ الآن";
-"onboarding.slide1.badge" = "واجهة جديدة • v6.7";
-"onboarding.slide1.title" = "مركز تحكم Cyber-Telemetry";
-"onboarding.slide1.subtitle" = "راقب جميع نسخك الاحتياطية لحظياً عبر تصميم الزجاج الداكن الجديد ومخططات النقل الحية وحلقة صحة البروتوكولات.";
-"onboarding.slide2.badge" = "ميزة جديدة • الاستعادة الذكية";
+"onboarding.slide1.badge" = "لوحة النسخ الاحتياطي";
+"onboarding.slide1.title" = "جميع نسخك الاحتياطية في مكان واحد";
+"onboarding.slide1.subtitle" = "أدر جميع مهام FTP وSFTP وWebDAV مع رسم بياني للنقل لـ 14 يوماً وتتبع مباشر للتقدم وإيماءات سريعة للتشغيل أو التعديل أو الإيقاف.";
+"onboarding.slide2.badge" = "الاستعادة الذكية";
 "onboarding.slide2.title" = "الاستعادة الذكية وتحليل الفروقات";
 "onboarding.slide2.subtitle" = "قارن نسخ الخادم الاحتياطية مع جهازك لاكتشاف الصور أو الملفات المفقودة فوراً واستعادتها حسب النطاق الزمني.";
 "onboarding.slide2.highlight" = "تصفية حسب التاريخ وتحقق SHA-256";

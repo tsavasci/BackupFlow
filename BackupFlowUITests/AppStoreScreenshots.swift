@@ -7,7 +7,7 @@ final class AppStoreScreenshots: XCTestCase {
     private let languages: [(code: String, locale: String)] = [
         ("tr", "tr_TR"), ("en", "en_US"), ("de", "de_DE"), ("fr", "fr_FR"),
         ("es", "es_ES"), ("pt", "pt_BR"), ("ru", "ru_RU"), ("ar", "ar_SA"),
-        ("hi", "hi_IN"), ("ja", "ja_JP"), ("ko", "ko_KR"), ("zh", "zh_CN")
+        ("hi", "hi_IN"), ("ja", "ja_JP"), ("ko", "ko_KR"), ("zh", "zh_CN"), ("zh-Hant", "zh_Hant")
     ]
     private let outputRoot = URL(fileURLWithPath: "/tmp/bf_shots")
 

@@ -533,10 +533,10 @@
 "onboarding.skip" = "跳过";
 "onboarding.next" = "下一步";
 "onboarding.get_started" = "立即体验";
-"onboarding.slide1.badge" = "全新界面 • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry 控制中心";
-"onboarding.slide1.subtitle" = "全新暗黑玻璃驾驶舱、实时传输曲线与协议健康环，让您在一屏之内实时掌控所有备份任务。";
-"onboarding.slide2.badge" = "新功能 • 智能恢复";
+"onboarding.slide1.badge" = "备份概览";
+"onboarding.slide1.title" = "一站式管理所有备份";
+"onboarding.slide1.subtitle" = "通过 14 天传输图表、实时进度追踪及快速滑动操作，轻松启动、编辑或停止所有 FTP、SFTP 和 WebDAV 备份任务。";
+"onboarding.slide2.badge" = "智能恢复";
 "onboarding.slide2.title" = "智能恢复与差异对比 (Smart Restore)";
 "onboarding.slide2.subtitle" = "将远程服务器备份与当前设备智能比对，一键找出缺失的照片或文件，并支持按日期范围精准恢复。";
 "onboarding.slide2.highlight" = "日期范围筛选与 SHA-256 完整性校验";

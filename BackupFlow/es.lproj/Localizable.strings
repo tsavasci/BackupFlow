@@ -534,10 +534,10 @@
 "onboarding.skip" = "Omitir";
 "onboarding.next" = "Siguiente";
 "onboarding.get_started" = "Empezar";
-"onboarding.slide1.badge" = "NUEVA INTERFAZ • v6.7";
-"onboarding.slide1.title" = "Centro de Control Cyber-Telemetry";
-"onboarding.slide1.subtitle" = "Supervisa tus copias en tiempo real con el nuevo diseño de cristal oscuro, gráficas de transferencia en vivo y anillo de salud por protocolo.";
-"onboarding.slide2.badge" = "NUEVO • RESTAURACIÓN INTELIGENTE";
+"onboarding.slide1.badge" = "PANEL DE CONTROL";
+"onboarding.slide1.title" = "Todas tus copias en un solo lugar";
+"onboarding.slide1.subtitle" = "Gestiona todas tus tareas FTP, SFTP y WebDAV con un gráfico de transferencias de 14 días, progreso en vivo y gestos rápidos para iniciar, editar o detener.";
+"onboarding.slide2.badge" = "RESTAURACIÓN INTELIGENTE";
 "onboarding.slide2.title" = "Smart Restore y Análisis de Diferencias";
 "onboarding.slide2.subtitle" = "Compara las copias del servidor con tu dispositivo. Detecta al instante fotos o archivos faltantes y restáuralos filtrando por fechas.";
 "onboarding.slide2.highlight" = "Filtro de fechas y verificación SHA-256";

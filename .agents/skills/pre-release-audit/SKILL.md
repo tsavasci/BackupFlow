@@ -13,23 +13,30 @@ Bu yetenek (skill), BackupFlow projesinde yeni bir sürüm App Store Connect vey
 
 ---
 
-## 4 Temel Zorunlu Denetim Boyutu
+## 5 Temel Zorunlu Denetim Boyutu
 
 ### 1. Uygulama Ana Motorlarının Çalışma Mantığı & Regresyon Testi
-- **Kapsam:** `WebDAVSyncEngine`, `WebDAVService`, `SFTPSyncEngine`, `SFTPService`, `FTPSyncEngine`, `FTPService`, `BackupScheduler`, `BackupQuotaManager`.
+- **Kapsam:** `WebDAVSyncEngine`, `WebDAVService`, `SFTPSyncEngine`, `SFTPService`, `FTPSyncEngine`, `FTPService`, `BackupScheduler`, `SmartRestoreEngine`.
 - **Kural:** Son commit'lerde veya `origin/main` farkında bu dosyalarda bir değişiklik yapılmışsa, ilgili birim testleri (`BackupFlowTests`) mutlak surette koşturulmalı ve `BUILD SUCCEEDED` / `TEST SUCCEEDED` doğrulaması yapılmalıdır.
 
-### 2. Tüm Ekranların 12 Dilde Fonksiyonel & Çeviri Kontrolü
-- **Kapsam:** 12 desteklenen dil (`tr`, `en`, `de`, `fr`, `es`, `pt`, `ru`, `ja`, `ko`, `zh`, `ar`, `hi`).
-- **Kural:** Swift dosyalarındaki tüm `.localized` ve `.localized(with:)` çağrıları ile 12 dildeki `Localizable.strings` ve `InfoPlist.strings` dosyaları taranır. **Tek bir eksik anahtar (missing key) dahi varsa yayın DURDURULUR.**
+### 2. Tüm Ekranların 13 Dilde Fonksiyonel & Çeviri Kontrolü
+- **Kapsam:** 13 desteklenen dil (`tr`, `en`, `de`, `fr`, `es`, `pt`, `ru`, `ja`, `ko`, `zh`, `zh-Hant`, `ar`, `hi`).
+- **Kural:** Swift dosyalarındaki tüm `.localized` ve `.localized(with:)` çağrıları ile 13 dildeki `Localizable.strings` ve `InfoPlist.strings` dosyaları taranır. **Tek bir eksik anahtar (missing key) veya syntax hatası dahi varsa yayın DURDURULUR.**
 
-### 3. Metin Yerleşimleri ve Görsel Taşma / Kırpılma (Truncation)
-- **Kapsam:** NavigationTitle, butonlar, form kartları ve ödeme duvarı.
+### 3. Yenilikler & Tanıtım Merkezi, Sürüm Eşitliği ve Eski Metin/Marka Taraması
+- **Kapsam:** `OnboardingView.swift`, `BackupFlow.xcodeproj/project.pbxproj` ve tüm `*.lproj/Localizable.strings` dosyaları.
+- **Kural:**
+  - `project.pbxproj` içindeki tüm target'ların (`BackupFlow`, `BackupFlowWidgets`, `BackupFlowTests`, `BackupFlowUITests`) `MARKETING_VERSION` ve `CURRENT_PROJECT_VERSION` değerleri birebir eşit olmalıdır (uyuşmazlık 🔴 Blocker'dır).
+  - `OnboardingView.currentOnboardingVersion` güncel `MARKETING_VERSION` ile eşleşmelidir ve `OnboardingView.swift` görsel önizlemeleri gerçek uygulamanın `BF` tasarım sistemi (`BF.bg`, `BF.surface`, `BF.accent`, `Chart`/`BarMark`, `TaskRow`) ile çizilmelidir; eski `TelemetryRingGauge`, `TelemetrySparklineView`, `TelemetrySignalBars`, `.telemetryCard` veya `mintNeon` kullanımları 🔴 Blocker'dır.
+  - Tüm dil dosyalarında kaldırılmış eski UI/marka ifadeleri (`Cyber-Telemetry`, `cam kokpit`, `glass cockpit`, `sağlık halkası`, `health ring` vb.) veya eski sürüm etiketleri (`v6.x` gibi güncel olmayan `vX.Y`) kalmışsa 🔴 Blocker olarak raporlanır.
+
+### 4. Metin Yerleşimleri ve Görsel Taşma / Kırpılma (Truncation)
+- **Kapsam:** NavigationTitle, butonlar ve form kartları.
 - **Kural:** Almanca ve Rusça gibi uzun metinli diller ile Arapça gibi sağdan sola (RTL) dillerde `...` ile kesilen başlıklar veya buton taşmaları taranır. Gerekirse simülatör / preview ile görsel kontrol yapılır ve `displayMode(.inline)` veya `.lineLimit()` tavsiyesi verilir.
 
-### 4. Pro Lisans & Gelir Modeli Güvenliği
-- **Kapsam:** `ProEntitlementManager.swift` ve `BackupQuotaManager.swift`.
-- **Kural:** Ücretsiz kullanıcılara açık bırakan yetkisiz bypass'lar, hardcoded `true` atamaları veya grandfathering açıkları kontrol edilir. 50 dosyalık ücretsiz transfer limitinin çalıştığı garanti altına alınır.
+### 5. İş Modeli Güvenliği (Tek Seferlik Peşin Satın Alım • Paid Upfront Lifetime)
+- **Kapsam:** Kod tabanının tamamı.
+- **Kural:** BackupFlow saf **Tek Seferlik Peşin Satın Alım (Paid Upfront Lifetime)** modelindedir. Kod tabanında StoreKit/IAP, Paywall veya dosya aktarım kotası (`ProEntitlementManager`, `BackupQuotaManager`, `PaywallView`) bulunmadığı ve tüm özelliklerin sınırsız açık olduğu doğrulanır.
 
 ---
 

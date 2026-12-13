@@ -91,6 +91,7 @@ struct BackupHomeView: View {
     var onOpenSettings: () -> Void = {}
     var onAddTask: () -> Void = {}
     let onSelectTask: (UUID) -> Void
+    var onEditTask: (UUID) -> Void = { _ in }
     let onRunTask: (UUID) -> Void
     let onStopTask: (UUID) -> Void
     var onTogglePause: (UUID) -> Void = { _ in }
@@ -148,7 +149,7 @@ struct BackupHomeView: View {
                                     onDeleteTask(task.id)
                                 }
                                 Button("home.action.edit".localized) {
-                                    onSelectTask(task.id)
+                                    onEditTask(task.id)
                                 }
                                 .tint(.gray)
                             }
@@ -165,6 +166,12 @@ struct BackupHomeView: View {
                                     } label: {
                                         Label("backup.notification.action.start".localized, systemImage: "play.fill")
                                     }
+                                }
+
+                                Button {
+                                    onEditTask(task.id)
+                                } label: {
+                                    Label("home.action.edit".localized, systemImage: "pencil")
                                 }
 
                                 if task.isScheduled {

@@ -535,10 +535,10 @@
 "onboarding.skip" = "Пропустить";
 "onboarding.next" = "Далее";
 "onboarding.get_started" = "Начать";
-"onboarding.slide1.badge" = "НОВЫЙ ИНТЕРФЕЙС • v6.7";
-"onboarding.slide1.title" = "Центр управления Cyber-Telemetry";
-"onboarding.slide1.subtitle" = "Контролируйте резервные копии в реальном времени с новой панелью из темного стекла, живыми графиками и кольцом состояния.";
-"onboarding.slide2.badge" = "НОВОЕ • УМНОЕ ВОССТАНОВЛЕНИЕ";
+"onboarding.slide1.badge" = "ПАНЕЛЬ УПРАВЛЕНИЯ";
+"onboarding.slide1.title" = "Все резервные копии в одном месте";
+"onboarding.slide1.subtitle" = "Управляйте всеми задачами FTP, SFTP и WebDAV с 14-дневным графиком передач, отслеживанием прогресса в реальном времени и быстрыми свайпами для запуска, редактирования и остановки.";
+"onboarding.slide2.badge" = "УМНОЕ ВОССТАНОВЛЕНИЕ";
 "onboarding.slide2.title" = "Smart Restore и анализ различий";
 "onboarding.slide2.subtitle" = "Сравнивайте копии на сервере с устройством. Мгновенно находите недостающие фото или файлы и восстанавливайте их по датам.";
 "onboarding.slide2.highlight" = "Фильтр по датам и проверка SHA-256";

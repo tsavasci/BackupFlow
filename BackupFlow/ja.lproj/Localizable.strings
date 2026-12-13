@@ -535,10 +535,10 @@
 "onboarding.skip" = "スキップ";
 "onboarding.next" = "次へ";
 "onboarding.get_started" = "はじめる";
-"onboarding.slide1.badge" = "新インターフェース • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry コントロールハブ";
-"onboarding.slide1.subtitle" = "新しいダークガラスUI、リアルタイム転送グラフ、プロトコル健全性リングでバックアップ状況をひと目で把握できます。";
-"onboarding.slide2.badge" = "新機能 • スマート復元";
+"onboarding.slide1.badge" = "バックアップダッシュボード";
+"onboarding.slide1.title" = "すべてのバックアップをひとつに";
+"onboarding.slide1.subtitle" = "14日間の転送グラフ、リアルタイム進捗、スワイプでの開始・編集・停止で、すべての FTP・SFTP・WebDAV タスクを快適に管理できます。";
+"onboarding.slide2.badge" = "スマート復元";
 "onboarding.slide2.title" = "スマート復元＆差分分析";
 "onboarding.slide2.subtitle" = "サーバー上のバックアップと端末を比較し、不足している写真やファイルを自動検出。日付範囲を指定して復元できます。";
 "onboarding.slide2.highlight" = "日付範囲フィルター＆SHA-256整合性チェック";

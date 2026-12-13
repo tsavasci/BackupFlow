@@ -17,6 +17,7 @@ struct MainTabView: View {
     @State private var router = Router()
     @State private var showOnboarding = false
     @State private var selectedTask: BackupTask?
+    @State private var editingTask: BackupTask?
     @State private var selectedHistory: BackupHistory?
     @State private var taskToDelete: BackupTask?
     @State private var showDeleteAlert = false
@@ -116,6 +117,9 @@ struct MainTabView: View {
                 onSelectTask: { id in
                     selectedTask = liveTask(id)
                 },
+                onEditTask: { id in
+                    editingTask = liveTask(id)
+                },
                 onRunTask: { id in
                     if let task = liveTask(id) {
                         startTaskNow(task)
@@ -182,6 +186,13 @@ struct MainTabView: View {
                     TaskDetailView(task: task)
                         .navigationTitle("task.details.title".localized)
                         .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        }
+        .sheet(item: $editingTask) { task in
+            if task.isLiveInContext {
+                NavigationStack {
+                    BackupView(editingTask: task)
                 }
             }
         }

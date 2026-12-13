@@ -537,10 +537,10 @@
 "onboarding.skip" = "Passer";
 "onboarding.next" = "Suivant";
 "onboarding.get_started" = "Commencer";
-"onboarding.slide1.badge" = "NOUVELLE INTERFACE • v6.7";
-"onboarding.slide1.title" = "Cockpit Cyber-Telemetry";
-"onboarding.slide1.subtitle" = "Suivez et gérez vos sauvegardes en temps réel grâce au nouveau design Dark Glass, aux courbes de transfert en direct et à l’anneau de santé.";
-"onboarding.slide2.badge" = "NOUVEAU • RESTAURATION INTELLIGENTE";
+"onboarding.slide1.badge" = "TABLEAU DE BORD";
+"onboarding.slide1.title" = "Toutes vos sauvegardes au même endroit";
+"onboarding.slide1.subtitle" = "Gérez toutes vos tâches FTP, SFTP et WebDAV avec un graphique de transfert sur 14 jours, un suivi en direct et des gestes rapides pour lancer, modifier ou arrêter.";
+"onboarding.slide2.badge" = "RESTAURATION INTELLIGENTE";
 "onboarding.slide2.title" = "Smart Restore & Analyse d’écarts";
 "onboarding.slide2.subtitle" = "Comparez vos sauvegardes distantes avec votre appareil. Détectez instantanément les photos ou fichiers manquants et restaurez-les par période.";
 "onboarding.slide2.highlight" = "Filtre par dates et vérification SHA-256";

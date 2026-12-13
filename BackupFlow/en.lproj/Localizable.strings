@@ -531,10 +531,10 @@
 "onboarding.skip" = "Skip";
 "onboarding.next" = "Next";
 "onboarding.get_started" = "Get Started";
-"onboarding.slide1.badge" = "NEW INTERFACE • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry Control Hub";
-"onboarding.slide1.subtitle" = "Monitor and manage all your backups in real time with the new dark glass cockpit, live transfer splines, and protocol health ring.";
-"onboarding.slide2.badge" = "NEW FEATURE • SMART RESTORE";
+"onboarding.slide1.badge" = "BACKUP DASHBOARD";
+"onboarding.slide1.title" = "All Your Backups in One Place";
+"onboarding.slide1.subtitle" = "Manage all your FTP, SFTP, and WebDAV tasks with a 14-day transfer chart, live progress tracking, and quick swipe actions to run, edit, or stop.";
+"onboarding.slide2.badge" = "SMART RESTORE";
 "onboarding.slide2.title" = "Smart Restore & Diff Analysis";
 "onboarding.slide2.subtitle" = "Compare your remote server backups with your device. Instantly detect missing photos or files and restore them with date-range filtering.";
 "onboarding.slide2.highlight" = "Date-range filter & SHA-256 integrity check";

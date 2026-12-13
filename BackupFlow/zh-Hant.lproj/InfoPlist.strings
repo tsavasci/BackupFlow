@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "需要區域網路存取權限，以連線至您的 FTP、SFTP 或 WebDAV 伺服器並執行備份。";
+"NSPhotoLibraryUsageDescription" = "需要存取照片圖庫，以備份您的照片與影片。";

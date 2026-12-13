@@ -535,10 +535,10 @@
 "onboarding.skip" = "छोड़ें";
 "onboarding.next" = "आगे";
 "onboarding.get_started" = "शुरू करें";
-"onboarding.slide1.badge" = "नया इंटरफ़ेस • v6.7";
-"onboarding.slide1.title" = "Cyber-Telemetry कंट्रोल हब";
-"onboarding.slide1.subtitle" = "नए डार्क ग्लास कॉकपिट, लाइव ट्रांसफ़र ग्राफ़ और प्रोटोकॉल हेल्थ रिंग के साथ अपने सभी बैकअप को रियल-टाइम में प्रबंधित करें।";
-"onboarding.slide2.badge" = "नया फ़ीचर • स्मार्ट रिस्टोर";
+"onboarding.slide1.badge" = "बैकअप डैशबोर्ड";
+"onboarding.slide1.title" = "आपके सभी बैकअप एक ही जगह";
+"onboarding.slide1.subtitle" = "14-दिन के ट्रांसफ़र चार्ट, लाइव प्रोग्रेस ट्रैकिंग और स्वाइप द्वारा तुरंत चलाने, संपादित करने या रोकने के साथ अपने सभी FTP, SFTP और WebDAV टास्क प्रबंधित करें।";
+"onboarding.slide2.badge" = "स्मार्ट रिस्टोर";
 "onboarding.slide2.title" = "स्मार्ट रिस्टोर और अंतर विश्लेषण";
 "onboarding.slide2.subtitle" = "अपने सर्वर बैकअप की तुलना डिवाइस से करें। छूटे हुए फ़ोटो या फ़ाइलों को तुरंत पहचानें और तारीख़ के अनुसार रिस्टोर करें।";
 "onboarding.slide2.highlight" = "तारीख़ फ़िल्टर और SHA-256 अखंडता जाँच";

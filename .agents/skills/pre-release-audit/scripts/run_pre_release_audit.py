@@ -45,6 +45,16 @@ class AuditRunner:
         if b_ver:
             self.build_num = b_ver[0]
 
+        # Enforce identical MARKETING_VERSION & CURRENT_PROJECT_VERSION across all targets (App, Widgets, Tests)
+        unique_m = sorted(set(m_ver))
+        unique_b = sorted(set(b_ver))
+        if len(unique_m) > 1:
+            self.findings_critical.append(f"`project.pbxproj` içindeki target'larda farklı `MARKETING_VERSION` değerleri bulundu: {unique_m}. Tüm target'lar (App + Widget Extension) eşit olmalıdır.")
+        if len(unique_b) > 1:
+            self.findings_critical.append(f"`project.pbxproj` içindeki target'larda farklı `CURRENT_PROJECT_VERSION` (CFBundleVersion) değerleri bulundu: {unique_b}. App Extension build numarası ana uygulama ile eşleşmezse App Store Connect yüklemeyi reddeder.")
+        if len(unique_m) == 1 and len(unique_b) == 1:
+            self.findings_ok.append(f"Tüm Xcode target'larında (App, Widget Extension, Testler) sürüm eşit: v{self.version} (Build {self.build_num}).")
+
         # Check PrivacyInfo.xcprivacy
         privacy_path = os.path.join(BACKUPFLOW_DIR, "PrivacyInfo.xcprivacy")
         if not os.path.exists(privacy_path):
@@ -73,7 +83,7 @@ class AuditRunner:
             missing_str = ", ".join(missing_info_plist)
             self.findings_minor.append(f"`InfoPlist.strings` şu dillerde bulunamadı: {missing_str}. İngilizce varsayılana dönülecektir.")
         else:
-            self.findings_ok.append("Tüm 12 dilde `InfoPlist.strings` izin dosyaları mevcut.")
+            self.findings_ok.append(f"Tüm {len(lproj_dirs)} dilde `InfoPlist.strings` izin dosyaları mevcut.")
 
     # --- 2. Engines Logic & Regression Checks ---
     def audit_engines(self):
@@ -98,6 +108,7 @@ class AuditRunner:
         
         # Verify Unit Tests via latest xcresult or xcodebuild
         passed_tests = False
+        total_tests = None
         xcresults = sorted(glob.glob("/Users/tamersavasci/Library/Developer/Xcode/DerivedData/BackupFlow-*/Logs/Test/*.xcresult"), key=os.path.getmtime, reverse=True)
         if xcresults:
             latest_xc = xcresults[0]
@@ -106,9 +117,13 @@ class AuditRunner:
                 code, out, _ = self.run_cmd(f"xcrun xcresulttool get test-results summary --path \"{latest_xc}\"")
                 if "\"result\" : \"Passed\"" in out or "\"failedTests\" : 0" in out:
                     passed_tests = True
+                    m_total = re.search(r'"totalTestCount"\s*:\s*(\d+)', out)
+                    if m_total:
+                        total_tests = int(m_total.group(1))
 
         if passed_tests:
-            self.findings_ok.append("Motor birim ve regresyon testleri (`BackupFlowTests` - 44 test) başarıyla tamamlandı. WebDAV, SFTP, FTP, SmartRestoreEngine ve BackupScheduler motorları %100 başarılı (0 hata).")
+            test_count_label = f"{total_tests} test" if total_tests else "tüm testler"
+            self.findings_ok.append(f"Motor birim ve regresyon testleri (`BackupFlowTests` - {test_count_label}) başarıyla tamamlandı. WebDAV, SFTP, FTP, SmartRestoreEngine ve BackupScheduler motorları %100 başarılı (0 hata).")
         else:
             if modified_engines:
                 mod_names = ", ".join([os.path.basename(f) for f in modified_engines])
@@ -158,7 +173,96 @@ class AuditRunner:
                 any_missing = True
 
         if not any_missing:
-            self.findings_ok.append(f"Tüm 12 dilde ({len(used_keys)} aktif yerelleştirme anahtarı) %100 tam karşılık bulundu. Sıfır eksik key, sözdizimi doğrulaması başarılı.")
+            self.findings_ok.append(f"Tüm {len(lproj_dirs)} dilde ({len(used_keys)} aktif yerelleştirme anahtarı) %100 tam karşılık bulundu. Sıfır eksik key, sözdizimi doğrulaması başarılı.")
+
+    # --- 3.5. Onboarding Version & Stale Copy / Legacy Branding Audit ---
+    def audit_onboarding_and_stale_copy(self):
+        onboarding_path = os.path.join(BACKUPFLOW_DIR, "Views/Onboarding/OnboardingView.swift")
+        stale_found = False
+
+        if os.path.exists(onboarding_path):
+            ob_content = open(onboarding_path, "r", encoding="utf-8").read()
+            m_ob = re.search(r'currentOnboardingVersion\s*=\s*"([0-9\.]+)"', ob_content)
+            if m_ob:
+                ob_ver = m_ob.group(1)
+                if ob_ver != self.version:
+                    self.findings_critical.append(
+                        f"`OnboardingView.swift` içindeki `currentOnboardingVersion` (\"{ob_ver}\") güncel uygulama sürümü (`{self.version}`) ile uyuşmuyor!"
+                    )
+                    stale_found = True
+
+            # Ensure OnboardingView visuals match the real app's BF design system & real components, not legacy Telemetry widgets
+            banned_onboarding_visuals = [
+                "TelemetryRingGauge",
+                "TelemetrySparklineView",
+                "TelemetrySignalBars",
+                ".telemetryCard",
+                "TelemetryPressButtonStyle",
+                "mintNeon",
+            ]
+            found_banned_visuals = [tok for tok in banned_onboarding_visuals if tok in ob_content]
+            if found_banned_visuals:
+                stale_found = True
+                self.findings_critical.append(
+                    f"`OnboardingView.swift` içinde gerçek uygulamada bulunmayan eski Cyber-Telemetry görsel bileşenleri tespit edildi: {found_banned_visuals}. Onboarding görselleri mevcut uygulama (`BF` tasarım sistemi, `Chart`/`BarMark`, `TaskRow`) ile birebir uyumlu olmalıdır."
+                )
+            required_onboarding_tokens = ["BF.bg", "BF.surface", "BF.accent", "TaskRow("]
+            missing_real_tokens = [tok for tok in required_onboarding_tokens if tok not in ob_content]
+            if missing_real_tokens:
+                stale_found = True
+                self.findings_minor.append(
+                    f"`OnboardingView.swift` gerçek uygulama tasarım bileşenlerini eksik kullanıyor olabilir (eksik: {missing_real_tokens})."
+                )
+
+        # Scan all Localizable.strings values (excluding comments) for legacy branding or outdated hardcoded version tags
+        legacy_terms = [
+            "cyber-telemetry",
+            "glass cockpit",
+            "cam kokpit",
+            "koyu cam",
+            "sağlık halkası",
+            "health ring",
+            "暗黑玻璃驾驶舱",
+            "暗黑玻璃駕駛艙",
+        ]
+        legacy_hits = []
+        stale_version_hits = []
+        lproj_dirs = sorted(glob.glob(os.path.join(BACKUPFLOW_DIR, "*.lproj")))
+        for lproj in lproj_dirs:
+            lang = os.path.basename(lproj).replace(".lproj", "")
+            loc_file = os.path.join(lproj, "Localizable.strings")
+            if not os.path.exists(loc_file):
+                continue
+            for line in open(loc_file, "r", encoding="utf-8"):
+                m = re.match(r'^\s*"([^"]+)"\s*=\s*"(.*)";\s*$', line)
+                if not m:
+                    continue
+                key, val = m.group(1), m.group(2)
+                low_val = val.lower()
+                for term in legacy_terms:
+                    if term in low_val:
+                        legacy_hits.append(f"{lang}:{key} ('{term}')")
+                for ver_match in re.findall(r'\bv(\d+\.\d+)\b', val):
+                    if ver_match != self.version:
+                        stale_version_hits.append(f"{lang}:{key} (v{ver_match})")
+
+        if legacy_hits:
+            stale_found = True
+            sample = ", ".join(legacy_hits[:5])
+            self.findings_critical.append(
+                f"Yerelleştirme dosyalarında kaldırılmış eski UI/marka ifadeleri tespit edildi ({len(legacy_hits)} eşleşme): {sample}"
+            )
+        if stale_version_hits:
+            stale_found = True
+            sample = ", ".join(stale_version_hits[:5])
+            self.findings_critical.append(
+                f"Yerelleştirme dosyalarında güncel sürüm (v{self.version}) ile uyuşmayan eski sürüm etiketleri tespit edildi ({len(stale_version_hits)} eşleşme): {sample}"
+            )
+
+        if not stale_found:
+            self.findings_ok.append(
+                f"Yenilikler & Tanıtım Merkezi (`OnboardingView`) güncel sürümle (v{self.version}) uyumlu; tüm {len(lproj_dirs)} dilde eski sürüm etiketi veya kaldırılmış UI ifadesi bulunamadı."
+            )
 
     # --- 4. UI Layout & Text Truncation Check ---
     def audit_ui_truncation(self):
@@ -294,6 +398,7 @@ def main():
     runner.audit_versioning()
     runner.audit_engines()
     runner.audit_localization()
+    runner.audit_onboarding_and_stale_copy()
     runner.audit_ui_truncation()
     runner.audit_monetization()
     runner.audit_security()
