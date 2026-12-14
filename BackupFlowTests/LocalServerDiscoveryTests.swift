@@ -68,4 +68,58 @@ final class LocalServerDiscoveryTests: XCTestCase {
         XCTAssertNotNil(mismatchConn.error)
         XCTAssertEqual(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port), hashA)
     }
+
+    func testNormalizeWebDAVPathHandlesMissingAndTrailingSlashes() {
+        // Review Focus #2
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath(nil), "/")
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath(""), "/")
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath("/"), "/")
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath("webdav"), "/webdav")
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath("/webdav/"), "/webdav")
+        XCTAssertEqual(DiscoveredEndpoint.normalizeWebDAVPath("remote.php/webdav/"), "/remote.php/webdav")
+    }
+
+    func testLANInterfaceInspectorClampsWideMasksRejectsLinkLocalAndDetectsVPN() throws {
+        // Review Focus #3: /16 clamp to 253 hosts, priority ordering, VPN + Wi-Fi coexistence
+        let state = LANInterfaceInspector.analyze(interfaces: [
+            LANInterfaceSnapshot(name: "en0", ipv4: "192.168.1.42", netmask: "255.255.0.0", isUp: true, isLoopback: false),
+            LANInterfaceSnapshot(name: "utun3", ipv4: "10.8.0.2", netmask: "255.255.255.255", isUp: true, isLoopback: false)
+        ])
+        XCTAssertTrue(state.hasWiFiOrEthernet)
+        XCTAssertTrue(state.isVPNActive)
+        XCTAssertEqual(state.localIPv4, "192.168.1.42")
+        XCTAssertEqual(state.subnetHosts.count, 253)
+        XCTAssertFalse(state.subnetHosts.contains("192.168.1.42"))
+        // Priority offsets (.1, .50, neighbors) come ahead of tail addresses like .187
+        let idxGateway = try XCTUnwrap(state.subnetHosts.firstIndex(of: "192.168.1.1"))
+        let idxTail = try XCTUnwrap(state.subnetHosts.firstIndex(of: "192.168.1.187"))
+        XCTAssertLessThan(idxGateway, idxTail)
+
+        // /31 and /32 point-to-point masks must never crash ClosedRange and return []
+        let slash32 = LANInterfaceInspector.analyze(interfaces: [
+            LANInterfaceSnapshot(name: "en0", ipv4: "192.168.1.10", netmask: "255.255.255.255", isUp: true, isLoopback: false)
+        ])
+        XCTAssertTrue(slash32.subnetHosts.isEmpty)
+
+        let slash31 = LANInterfaceInspector.analyze(interfaces: [
+            LANInterfaceSnapshot(name: "en0", ipv4: "192.168.1.10", netmask: "255.255.255.254", isUp: true, isLoopback: false)
+        ])
+        XCTAssertTrue(slash31.subnetHosts.isEmpty)
+
+        // Cellular + APIPA link-local (169.254.x.x) -> no Wi-Fi LAN
+        let cellularOnly = LANInterfaceInspector.analyze(interfaces: [
+            LANInterfaceSnapshot(name: "en0", ipv4: "169.254.12.5", netmask: "255.255.0.0", isUp: true, isLoopback: false),
+            LANInterfaceSnapshot(name: "pdp_ip0", ipv4: "100.64.1.9", netmask: "255.255.255.0", isUp: true, isLoopback: false)
+        ])
+        XCTAssertFalse(cellularOnly.hasWiFiOrEthernet)
+        XCTAssertTrue(cellularOnly.subnetHosts.isEmpty)
+    }
+
+    func testInfoPlistDeclaresAllFiveBonjourServiceTypes() {
+        let services = Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") as? [String] ?? []
+        XCTAssertEqual(
+            Set(services),
+            Set(["_ftp._tcp", "_sftp-ssh._tcp", "_ssh._tcp", "_webdav._tcp", "_webdavs._tcp"])
+        )
+    }
 }
