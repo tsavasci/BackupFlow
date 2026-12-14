@@ -17,10 +17,12 @@ actor DiscoveryAggregator {
 
     private var bonjourRecords: [String: BonjourRecord] = [:]
     private var probeRecords: [ProbeKey: DiscoveredEndpoint] = [:]
+    private var version: UInt64 = 0
 
     init() {}
 
     func reset() {
+        version &+= 1
         bonjourRecords.removeAll()
         probeRecords.removeAll()
     }
@@ -32,6 +34,23 @@ actor DiscoveryAggregator {
         resolvedIPv4: String?,
         endpoint: DiscoveredEndpoint
     ) -> [DiscoveredHost] {
+        upsertBonjourWithVersion(
+            serviceID: serviceID,
+            displayName: displayName,
+            hostname: hostname,
+            resolvedIPv4: resolvedIPv4,
+            endpoint: endpoint
+        ).hosts
+    }
+
+    func upsertBonjourWithVersion(
+        serviceID: String,
+        displayName: String,
+        hostname: String?,
+        resolvedIPv4: String?,
+        endpoint: DiscoveredEndpoint
+    ) -> (version: UInt64, hosts: [DiscoveredHost]) {
+        version &+= 1
         bonjourRecords[serviceID] = BonjourRecord(
             serviceID: serviceID,
             displayName: displayName,
@@ -39,25 +58,42 @@ actor DiscoveryAggregator {
             resolvedIPv4: resolvedIPv4,
             endpoint: endpoint
         )
-        return buildSnapshot()
+        return (version, buildSnapshot())
     }
 
     func removeBonjour(serviceID: String) -> [DiscoveredHost] {
+        removeBonjourWithVersion(serviceID: serviceID).hosts
+    }
+
+    func removeBonjourWithVersion(serviceID: String) -> (version: UInt64, hosts: [DiscoveredHost]) {
+        version &+= 1
         bonjourRecords.removeValue(forKey: serviceID)
-        return buildSnapshot()
+        return (version, buildSnapshot())
     }
 
     func upsertProbeEndpoint(
         ipAddress: String,
         endpoint: DiscoveredEndpoint
     ) -> [DiscoveredHost] {
+        upsertProbeEndpointWithVersion(ipAddress: ipAddress, endpoint: endpoint).hosts
+    }
+
+    func upsertProbeEndpointWithVersion(
+        ipAddress: String,
+        endpoint: DiscoveredEndpoint
+    ) -> (version: UInt64, hosts: [DiscoveredHost]) {
+        version &+= 1
         let key = ProbeKey(ipAddress: ipAddress, target: endpoint.target, port: endpoint.port)
         probeRecords[key] = endpoint
-        return buildSnapshot()
+        return (version, buildSnapshot())
     }
 
     func snapshot() -> [DiscoveredHost] {
         buildSnapshot()
+    }
+
+    func versionedSnapshot() -> (version: UInt64, hosts: [DiscoveredHost]) {
+        (version, buildSnapshot())
     }
 
     private func buildSnapshot() -> [DiscoveredHost] {

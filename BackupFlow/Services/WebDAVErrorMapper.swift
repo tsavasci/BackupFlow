@@ -5,8 +5,11 @@ enum WebDAVErrorMapper {
         if let serviceError = error as? BackupServiceError {
             return serviceError
         }
+        if error is WebDAVCertificateError {
+            return error
+        }
         let nsError = error as NSError
-        if nsError.domain == "WebDAVError" {
+        if nsError.domain == "WebDAVError" || nsError.domain == "WebDAVCertificateError" {
             return error
         }
 

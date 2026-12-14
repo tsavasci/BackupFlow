@@ -27,8 +27,23 @@ enum LANInterfaceInspector {
             guard let addr = entry.ifa_addr else { continue }
             let family = Int32(addr.pointee.sa_family)
 
-            // Detect active IPv4 or IPv6 VPN tunnel interfaces even if they only carry IPv6
+            // Detect active VPN tunnel interfaces only when they carry a non-link-local routable IPv4 or IPv6 address
             if isUp && !isLoopback && isVPNInterfaceName(name) && (family == AF_INET || family == AF_INET6) {
+                if family == AF_INET6 {
+                    if let v6 = ipv6String(from: addr), isRoutableIPv6TunnelAddress(v6) {
+                        snapshots.append(
+                            LANInterfaceSnapshot(
+                                name: name,
+                                ipv4: "0.0.0.0",
+                                netmask: "255.255.255.255",
+                                isUp: true,
+                                isLoopback: false,
+                                hasRoutableTunnelAddress: true
+                            )
+                        )
+                    }
+                    continue
+                }
                 let ipString = ipv4String(from: addr) ?? "0.0.0.0"
                 let maskString = entry.ifa_netmask.flatMap { ipv4String(from: $0) } ?? "255.255.255.255"
                 snapshots.append(
@@ -66,7 +81,7 @@ enum LANInterfaceInspector {
 
     static func analyze(interfaces: [LANInterfaceSnapshot]) -> LANNetworkState {
         let activeNonLoopback = interfaces.filter { $0.isUp && !$0.isLoopback }
-        let isVPNActive = activeNonLoopback.contains { isVPNInterfaceName($0.name) }
+        let isVPNActive = activeNonLoopback.contains { isActiveRoutableVPN($0) }
 
         // Prefer en0 first, then other en*/bridge* interfaces carrying private RFC 1918 IPv4
         let lanCandidates = activeNonLoopback
@@ -157,6 +172,37 @@ enum LANInterfaceInspector {
         )
     }
 
+    static func isRoutableIPv6TunnelAddress(_ ipv6String: String) -> Bool {
+        let clean = ipv6String.split(separator: "%", maxSplits: 1).first.map(String.init) ?? ipv6String
+        var addr6 = in6_addr()
+        guard inet_pton(AF_INET6, clean, &addr6) == 1 else { return false }
+        let bytes = withUnsafeBytes(of: &addr6) { Array($0) }
+        guard bytes.count == 16 else { return false }
+
+        // Reject unspecified (::) and loopback (::1)
+        let allZeroPrefix = bytes.dropLast().allSatisfy { $0 == 0 }
+        if allZeroPrefix && (bytes[15] == 0 || bytes[15] == 1) {
+            return false
+        }
+        // Reject link-local fe80::/10 (macOS/iOS system utun0..utunN always carry fe80:: without any active VPN)
+        if bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0x80 {
+            return false
+        }
+        return true
+    }
+
+    private static func isActiveRoutableVPN(_ snapshot: LANInterfaceSnapshot) -> Bool {
+        guard isVPNInterfaceName(snapshot.name) else { return false }
+        if let explicit = snapshot.hasRoutableTunnelAddress {
+            return explicit
+        }
+        guard let ip = parseIPv4(snapshot.ipv4) else { return false }
+        if ip == 0 { return false }
+        if (ip & 0xFF00_0000) == 0x7F00_0000 { return false }
+        if (ip & 0xFFFF_0000) == 0xA9FE_0000 { return false }
+        return true
+    }
+
     private static func isVPNInterfaceName(_ name: String) -> Bool {
         vpnPrefixes.contains { name.hasPrefix($0) }
     }
@@ -196,6 +242,16 @@ enum LANInterfaceInspector {
         var addrIn = sockaddrPtr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
         var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
         guard inet_ntop(AF_INET, &addrIn.sin_addr, &buffer, socklen_t(INET_ADDRSTRLEN)) != nil else {
+            return nil
+        }
+        return String(cString: buffer)
+    }
+
+    private static func ipv6String(from sockaddrPtr: UnsafePointer<sockaddr>) -> String? {
+        guard sockaddrPtr.pointee.sa_family == sa_family_t(AF_INET6) else { return nil }
+        var addrIn6 = sockaddrPtr.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { $0.pointee }
+        var buffer = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
+        guard inet_ntop(AF_INET6, &addrIn6.sin6_addr, &buffer, socklen_t(INET6_ADDRSTRLEN)) != nil else {
             return nil
         }
         return String(cString: buffer)

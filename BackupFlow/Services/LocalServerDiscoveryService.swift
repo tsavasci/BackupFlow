@@ -23,6 +23,7 @@ final class LocalServerDiscoveryService {
     private let enableBonjour: Bool
     private let bonjourScanner = BonjourDiscoveryScanner()
     private var scanGeneration: UInt64 = 0
+    private var latestAppliedSnapshotVersion: UInt64 = 0
     private var activeScanTask: Task<Void, Never>?
 
     init(
@@ -77,10 +78,17 @@ final class LocalServerDiscoveryService {
         }.count
     }
 
+    func applyVersionedSnapshot(version: UInt64, hosts: [DiscoveredHost]) {
+        guard version >= latestAppliedSnapshotVersion else { return }
+        latestAppliedSnapshotVersion = version
+        self.hosts = hosts
+    }
+
     func startDiscovery() {
         stopDiscovery()
 
         hosts = []
+        latestAppliedSnapshotVersion = 0
         activeScanProgress = 0
         permissionDenied = false
         lastErrorMessage = nil
@@ -116,7 +124,7 @@ final class LocalServerDiscoveryService {
                         bonjourServiceType: raw.serviceType
                     )
                     Task { @MainActor [weak self] in
-                        let updated = await aggregator.upsertBonjour(
+                        let updated = await aggregator.upsertBonjourWithVersion(
                             serviceID: raw.id,
                             displayName: raw.name,
                             hostname: Self.fallbackHostName(for: raw.name),
@@ -124,14 +132,14 @@ final class LocalServerDiscoveryService {
                             endpoint: endpoint
                         )
                         guard let self, self.scanGeneration == generation else { return }
-                        self.hosts = updated
+                        self.applyVersionedSnapshot(version: updated.version, hosts: updated.hosts)
                     }
                 },
                 onRemove: { [weak self] serviceID in
                     Task { @MainActor [weak self] in
-                        let updated = await aggregator.removeBonjour(serviceID: serviceID)
+                        let updated = await aggregator.removeBonjourWithVersion(serviceID: serviceID)
                         guard let self, self.scanGeneration == generation else { return }
-                        self.hosts = updated
+                        self.applyVersionedSnapshot(version: updated.version, hosts: updated.hosts)
                     }
                 },
                 onPermissionDenied: { [weak self] in
@@ -203,10 +211,10 @@ final class LocalServerDiscoveryService {
                         while let (ip, endpoint) = await verifyGroup.next() {
                             inFlight -= 1
                             if !Task.isCancelled {
-                                let snapshot = await aggregator.upsertProbeEndpoint(ipAddress: ip, endpoint: endpoint)
+                                let snapshot = await aggregator.upsertProbeEndpointWithVersion(ipAddress: ip, endpoint: endpoint)
                                 await MainActor.run { [weak self] in
                                     guard let self, self.scanGeneration == generation else { return }
-                                    self.hosts = snapshot
+                                    self.applyVersionedSnapshot(version: snapshot.version, hosts: snapshot.hosts)
                                 }
                             }
                             if !Task.isCancelled, let (nextIP, nextPort) = await iterator.next() {
@@ -222,8 +230,10 @@ final class LocalServerDiscoveryService {
             }
 
             guard !Task.isCancelled else { return }
+            let finalSnapshot = await aggregator.versionedSnapshot()
             await MainActor.run { [weak self] in
                 guard let self, self.scanGeneration == generation else { return }
+                self.applyVersionedSnapshot(version: finalSnapshot.version, hosts: finalSnapshot.hosts)
                 self.activeScanProgress = 1.0
                 self.isScanning = false
             }

@@ -485,4 +485,120 @@ final class LocalServerDiscoveryTests: XCTestCase {
         XCTAssertEqual(form.sftpHost, "192.168.1.50")
         XCTAssertEqual(form.sftpPort, "2222")
     }
+
+    func testProtocolProbeVerifierPreservesObservedTLSStatusAcrossSubpathRequestsAndRedirects() async {
+        // Important #1: First TLS handshake on "/" records .untrustedSelfSigned, follow-up keep-alive request
+        // on "/webdav" skips challenge (.trusted fallback) -> returned endpoint MUST preserve .untrustedSelfSigned.
+        let transport = MockProbeTransport(httpHandler: { method, url, _ in
+            let path = url.path.isEmpty ? "/" : url.path
+            switch (method, path) {
+            case ("OPTIONS", "/"):
+                return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic"], tlsStatus: .untrustedSelfSigned)
+            case ("PROPFIND", "/"):
+                return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic"], tlsStatus: .trusted)
+            case ("OPTIONS", "/webdav"):
+                return WebDAVHTTPProbeResponse(statusCode: 200, headers: ["DAV": "1, 2"], tlsStatus: .trusted)
+            default:
+                return WebDAVHTTPProbeResponse(statusCode: 404, headers: [:], tlsStatus: .trusted)
+            }
+        })
+        let verifier = ProtocolProbeVerifier(transport: transport)
+        let endpoint = await verifier.verify(ip: "192.168.1.50", port: 5006)
+        XCTAssertEqual(endpoint.webdavPath, "/webdav")
+        XCTAssertEqual(endpoint.tlsStatus, .untrustedSelfSigned)
+
+        // Same-host path redirect allowed; cross-host, cross-port, or scheme change blocked
+        XCTAssertTrue(
+            LiveProtocolProbeTransport.isAllowedSameOriginRedirect(
+                originalURL: URL(string: "https://192.168.1.50:5006/webdav")!,
+                redirectURL: URL(string: "https://192.168.1.50:5006/webdav/")!
+            )
+        )
+        XCTAssertFalse(
+            LiveProtocolProbeTransport.isAllowedSameOriginRedirect(
+                originalURL: URL(string: "http://192.168.1.1/webdav")!,
+                redirectURL: URL(string: "http://router.asus.com/Main_Login.asp")!
+            )
+        )
+        XCTAssertFalse(
+            LiveProtocolProbeTransport.isAllowedSameOriginRedirect(
+                originalURL: URL(string: "https://192.168.1.50:5006/webdav")!,
+                redirectURL: URL(string: "http://192.168.1.50:5005/webdav")!
+            )
+        )
+    }
+
+    func testLANInterfaceInspectorIgnoresLinkLocalIPv6TunnelForVPNDetection() {
+        // Important #2: Apple system utun0..utun7 interfaces carrying only fe80:: link-local IPv6 or 0.0.0.0 must NOT flag VPN
+        let normalWiFiWithSystemUtun = LANInterfaceInspector.analyze(interfaces: [
+            LANInterfaceSnapshot(name: "en0", ipv4: "192.168.1.25", netmask: "255.255.255.0", isUp: true, isLoopback: false),
+            LANInterfaceSnapshot(name: "utun0", ipv4: "0.0.0.0", netmask: "255.255.255.255", isUp: true, isLoopback: false, hasRoutableTunnelAddress: false),
+            LANInterfaceSnapshot(name: "utun1", ipv4: "169.254.1.1", netmask: "255.255.0.0", isUp: true, isLoopback: false, hasRoutableTunnelAddress: false)
+        ])
+        XCTAssertTrue(normalWiFiWithSystemUtun.hasWiFiOrEthernet)
+        XCTAssertFalse(normalWiFiWithSystemUtun.isVPNActive)
+        XCTAssertFalse(LANInterfaceInspector.isRoutableIPv6TunnelAddress("fe80::1"))
+        XCTAssertTrue(LANInterfaceInspector.isRoutableIPv6TunnelAddress("fd00::10:8:0:2"))
+    }
+
+    @MainActor
+    func testDiscoveryServiceRejectsOutOfOrderStaleAggregatorSnapshots() async {
+        // Important #3: Earlier lower-version snapshot arriving late on @MainActor must not clobber newer hosts state
+        let aggregator = DiscoveryAggregator()
+        let v1 = await aggregator.upsertProbeEndpointWithVersion(
+            ipAddress: "192.168.1.10",
+            endpoint: DiscoveredEndpoint(id: "a", target: .ftp, host: "192.168.1.10", port: 21, usesHTTPS: false, confidence: .probeVerified)
+        )
+        let v2 = await aggregator.upsertProbeEndpointWithVersion(
+            ipAddress: "192.168.1.20",
+            endpoint: DiscoveredEndpoint(id: "b", target: .sftp, host: "192.168.1.20", port: 22, usesHTTPS: false, confidence: .probeVerified, isProbableSFTP: true)
+        )
+        XCTAssertLessThan(v1.version, v2.version)
+
+        let service = LocalServerDiscoveryService(enableBonjour: false)
+        service.applyVersionedSnapshot(version: v2.version, hosts: v2.hosts)
+        XCTAssertEqual(service.hosts.count, 2)
+
+        // Late arrival of older v1 snapshot must be ignored
+        service.applyVersionedSnapshot(version: v1.version, hosts: v1.hosts)
+        XCTAssertEqual(service.hosts.count, 2)
+    }
+
+    @MainActor
+    func testWebDAVErrorMapperAndServicePreserveCertificateMismatchError() {
+        // Important #4: Changed WebDAV certificate must surface as WebDAVCertificateError, not cancelled/unknown
+        let mismatch = WebDAVCertificateError.changedCertificate(host: "192.168.1.50", port: 5006)
+        let mappedDirect = WebDAVErrorMapper.mapError(mismatch)
+        XCTAssertEqual(mappedDirect as? WebDAVCertificateError, mismatch)
+
+        let nsCertErr = NSError(
+            domain: "WebDAVCertificateError",
+            code: NSURLErrorServerCertificateUntrusted,
+            userInfo: [NSLocalizedDescriptionKey: mismatch.localizedDescription]
+        )
+        let mappedNSError = WebDAVErrorMapper.mapError(nsCertErr) as NSError
+        XCTAssertEqual(mappedNSError.domain, "WebDAVCertificateError")
+
+        WebDAVService.shared.recordCertificateError(mismatch)
+        let cancelledTaskError = NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)
+        let resolved = WebDAVService.shared.resolveTransferError(cancelledTaskError)
+        XCTAssertEqual(resolved as? WebDAVCertificateError, mismatch)
+    }
+
+    func testProtocolProbeVerifierKeepsRootPathWhenAuthWallReturns401OnAllPaths() async {
+        // Re-graded Important #5 (from Minor #3): Synology :5006 / root-auth WebDAV returns 401 + WWW-Authenticate
+        // on "/" AND "/webdav" because auth sits at root. Must resolve to "/", not "/webdav".
+        let transport = MockProbeTransport(httpHandler: { _, _, _ in
+            WebDAVHTTPProbeResponse(
+                statusCode: 401,
+                headers: ["WWW-Authenticate": "Basic realm=\"Synology WebDAV\""],
+                tlsStatus: .untrustedSelfSigned
+            )
+        })
+        let verifier = ProtocolProbeVerifier(transport: transport)
+        let synologyRoot = await verifier.verify(ip: "192.168.1.50", port: 5006)
+        XCTAssertEqual(synologyRoot.confidence, .probeVerified)
+        XCTAssertEqual(synologyRoot.webdavPath, "/")
+        XCTAssertEqual(synologyRoot.tlsStatus, .untrustedSelfSigned)
+    }
 }

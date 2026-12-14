@@ -111,6 +111,23 @@ struct LANInterfaceSnapshot: Sendable, Equatable {
     let netmask: String
     let isUp: Bool
     let isLoopback: Bool
+    let hasRoutableTunnelAddress: Bool?
+
+    init(
+        name: String,
+        ipv4: String,
+        netmask: String,
+        isUp: Bool,
+        isLoopback: Bool,
+        hasRoutableTunnelAddress: Bool? = nil
+    ) {
+        self.name = name
+        self.ipv4 = ipv4
+        self.netmask = netmask
+        self.isUp = isUp
+        self.isLoopback = isLoopback
+        self.hasRoutableTunnelAddress = hasRoutableTunnelAddress
+    }
 }
 
 struct LANNetworkState: Sendable, Equatable {

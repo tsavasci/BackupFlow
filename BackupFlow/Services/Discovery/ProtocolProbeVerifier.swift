@@ -22,19 +22,24 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
         private let evaluator = WebDAVServerTrustEvaluator()
         private let lock = NSLock()
         private var tlsStatusByTaskID: [Int: DiscoveryTLSTrustStatus] = [:]
+        private var tlsStatusByEndpoint: [String: DiscoveryTLSTrustStatus] = [:]
 
-        func consumeTLSStatus(for taskID: Int, isHTTPS: Bool) -> DiscoveryTLSTrustStatus {
+        func consumeTLSStatus(for taskID: Int, endpointKey: String, isHTTPS: Bool) -> DiscoveryTLSTrustStatus {
             lock.lock()
             defer { lock.unlock() }
             if let recorded = tlsStatusByTaskID.removeValue(forKey: taskID) {
                 return recorded
             }
+            if let cached = tlsStatusByEndpoint[endpointKey] {
+                return cached
+            }
             return isHTTPS ? .trusted : .notApplicable
         }
 
-        private func recordTLSStatus(_ status: DiscoveryTLSTrustStatus, for taskID: Int) {
+        private func recordTLSStatus(_ status: DiscoveryTLSTrustStatus, for taskID: Int, endpointKey: String) {
             lock.lock()
             tlsStatusByTaskID[taskID] = status
+            tlsStatusByEndpoint[endpointKey] = status
             lock.unlock()
         }
 
@@ -47,12 +52,19 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
             let method = challenge.protectionSpace.authenticationMethod
             if method == NSURLAuthenticationMethodServerTrust,
                let serverTrust = challenge.protectionSpace.serverTrust {
+                let host = challenge.protectionSpace.host
+                let port = challenge.protectionSpace.port
                 let inspection = evaluator.inspectDiscoveryProbeTrust(
                     serverTrust,
-                    host: challenge.protectionSpace.host,
-                    port: challenge.protectionSpace.port
+                    host: host,
+                    port: port
                 )
-                recordTLSStatus(DiscoveryTLSTrustStatus(probeInspection: inspection), for: task.taskIdentifier)
+                let endpointKey = "\(host.lowercased()):\(port)"
+                recordTLSStatus(
+                    DiscoveryTLSTrustStatus(probeInspection: inspection),
+                    for: task.taskIdentifier,
+                    endpointKey: endpointKey
+                )
                 // Read-only unauthenticated discovery probe: inspect WebDAV headers without writing to Keychain.
                 completionHandler(.useCredential, URLCredential(trust: serverTrust))
                 return
@@ -71,20 +83,29 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
         ) {
             guard let originalURL = task.originalRequest?.url,
                   let redirectURL = request.url,
-                  originalURL.host?.lowercased() == redirectURL.host?.lowercased(),
-                  Self.effectivePort(for: originalURL) == Self.effectivePort(for: redirectURL),
-                  originalURL.scheme?.lowercased() == redirectURL.scheme?.lowercased() else {
+                  LiveProtocolProbeTransport.isAllowedSameOriginRedirect(originalURL: originalURL, redirectURL: redirectURL) else {
                 // Block cross-host, cross-port, or scheme-changing redirects.
                 completionHandler(nil)
                 return
             }
             completionHandler(request)
         }
+    }
 
-        private static func effectivePort(for url: URL) -> Int {
-            if let port = url.port { return port }
-            return url.scheme?.lowercased() == "https" ? 443 : 80
+    static func isAllowedSameOriginRedirect(originalURL: URL, redirectURL: URL) -> Bool {
+        guard let origHost = originalURL.host?.lowercased(),
+              let redirHost = redirectURL.host?.lowercased(),
+              origHost == redirHost,
+              effectivePort(for: originalURL) == effectivePort(for: redirectURL),
+              originalURL.scheme?.lowercased() == redirectURL.scheme?.lowercased() else {
+            return false
         }
+        return true
+    }
+
+    private static func effectivePort(for url: URL) -> Int {
+        if let port = url.port { return port }
+        return url.scheme?.lowercased() == "https" ? 443 : 80
     }
 
     private let delegateHandler = DelegateHandler()
@@ -95,6 +116,7 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
         config.httpCookieAcceptPolicy = .never
         config.httpShouldSetCookies = false
         config.urlCache = nil
+        config.urlCredentialStorage = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.httpMaximumConnectionsPerHost = 2
         config.waitsForConnectivity = false
@@ -174,11 +196,13 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
     ) async -> WebDAVHTTPProbeResponse? {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = method
+        request.setValue("close", forHTTPHeaderField: "Connection")
         for (key, value) in headers {
             request.setValue(value, forHTTPHeaderField: key)
         }
 
         let isHTTPS = url.scheme?.lowercased() == "https"
+        let endpointKey = "\((url.host ?? "").lowercased()):\(Self.effectivePort(for: url))"
         let taskBoxLock = NSLock()
         nonisolated(unsafe) var createdTaskID: Int?
         nonisolated(unsafe) var activeTask: URLSessionDataTask?
@@ -191,7 +215,11 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
                     taskID = createdTaskID ?? 0
                     taskBoxLock.unlock()
 
-                    let tlsStatus = delegateHandler.consumeTLSStatus(for: taskID, isHTTPS: isHTTPS)
+                    let tlsStatus = delegateHandler.consumeTLSStatus(
+                        for: taskID,
+                        endpointKey: endpointKey,
+                        isHTTPS: isHTTPS
+                    )
                     guard let http = response as? HTTPURLResponse else {
                         continuation.resume(returning: nil)
                         return
@@ -307,7 +335,7 @@ struct ProtocolProbeVerifier: Sendable {
         let usesHTTPS = (port == 443 || port == 5006)
         let scheme = usesHTTPS ? "https" : "http"
 
-        var rootWeakMatch: (path: String, tls: DiscoveryTLSTrustStatus)?
+        var firstWeakMatch: (path: String, tls: DiscoveryTLSTrustStatus)?
         var observedTLS: DiscoveryTLSTrustStatus = .notApplicable
 
         for candidatePath in Self.candidateWebDAVPaths {
@@ -338,7 +366,7 @@ struct ProtocolProbeVerifier: Sendable {
                     webdavPath: candidatePath,
                     confidence: .probeVerified,
                     isProbableSFTP: false,
-                    tlsStatus: optionsResp.tlsStatus
+                    tlsStatus: observedTLS
                 )
             }
 
@@ -365,36 +393,21 @@ struct ProtocolProbeVerifier: Sendable {
                         webdavPath: candidatePath,
                         confidence: .probeVerified,
                         isProbableSFTP: false,
-                        tlsStatus: propfindResp.tlsStatus
+                        tlsStatus: observedTLS
                     )
                 }
 
                 let wwwAuth = propfindResp.headerValue(for: "WWW-Authenticate")?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if propfindResp.statusCode == 401 && !wwwAuth.isEmpty {
-                    if candidatePath == "/" {
-                        // Hold root 401 match temporarily in case a dedicated subpath (/webdav, /remote.php/webdav) returns explicit DAV: or 207
-                        if rootWeakMatch == nil {
-                            rootWeakMatch = (candidatePath, propfindResp.tlsStatus)
-                        }
-                    } else {
-                        return DiscoveredEndpoint(
-                            id: "\(ip)|WebDAV|\(port)",
-                            target: .webdav,
-                            host: ip,
-                            port: port,
-                            usesHTTPS: usesHTTPS,
-                            webdavPath: candidatePath,
-                            confidence: .probeVerified,
-                            isProbableSFTP: false,
-                            tlsStatus: propfindResp.tlsStatus
-                        )
-                    }
+                if propfindResp.statusCode == 401 && !wwwAuth.isEmpty && firstWeakMatch == nil {
+                    // Record the first weak 401+WWW-Authenticate match (e.g. "/" on Synology :5006 or "/remote.php/webdav"
+                    // on Nextcloud where "/" returned 200/405), and keep scanning only in case a later subpath returns explicit DAV: or 207.
+                    firstWeakMatch = (candidatePath, observedTLS)
                 }
             }
         }
 
-        if let weak = rootWeakMatch {
+        if let weak = firstWeakMatch {
             return DiscoveredEndpoint(
                 id: "\(ip)|WebDAV|\(port)",
                 target: .webdav,
@@ -404,7 +417,7 @@ struct ProtocolProbeVerifier: Sendable {
                 webdavPath: weak.path,
                 confidence: .probeVerified,
                 isProbableSFTP: false,
-                tlsStatus: weak.tls
+                tlsStatus: max(observedTLS, weak.tls)
             )
         }
 

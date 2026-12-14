@@ -48,10 +48,11 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                 self?.backgroundTaskCoordinator.begin()
             }
             if let error = error {
-                self?.lastError = error
-                self?.logger.error("🌐 Background upload failed: \(error.localizedDescription)")
-                debugLog("❌ WebDAV background upload failed: \(error.localizedDescription)")
-                self?.finishBackgroundUpload(task: task, result: .failure(WebDAVErrorMapper.mapError(error)))
+                let resolved = self?.resolveTransferError(error) ?? error
+                self?.lastError = resolved
+                self?.logger.error("🌐 Background upload failed: \(resolved.localizedDescription)")
+                debugLog("❌ WebDAV background upload failed: \(resolved.localizedDescription)")
+                self?.finishBackgroundUpload(task: task, result: .failure(WebDAVErrorMapper.mapError(resolved)))
             } else {
                 self?.logger.info("🌐 Background upload completed: \(task.taskDescription ?? "")")
                 if let response = task.response as? HTTPURLResponse,
@@ -187,6 +188,13 @@ final class WebDAVService: NSObject, FileProviderDelegate {
         let value = pendingCertificateError
         pendingCertificateError = nil
         return value
+    }
+
+    nonisolated func resolveTransferError(_ error: Error) -> Error {
+        if let certError = consumePendingCertificateError() {
+            return certError
+        }
+        return error
     }
     
     private func executeWithRetry<T>(maxAttempts: Int = 3, _ operation: @escaping () async throws -> T) async throws -> T {
@@ -741,6 +749,12 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                 logger: logger,
                 allowSelfSigned: self.allowSelfSignedCertificates,
                 credential: self.currentCredential,
+                onNewCertificatePinned: { [weak self] fingerprint in
+                    self?.recordPinnedCertificateFingerprint(fingerprint)
+                },
+                onCertificateTrustError: { [weak self] certError in
+                    self?.recordCertificateError(certError)
+                },
                 onTaskProgress: { [weak self] _, totalBytesSent, totalBytesExpected in
                     let expectedBytes = totalBytesExpected > 0 ? totalBytesExpected : fileSize
                     guard expectedBytes > 0 else { return }
@@ -755,10 +769,11 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                         )
                     }
                 },
-                onTaskComplete: { task, error in
+                onTaskComplete: { [weak self] task, error in
                     if let error {
-                        debugLog("❌ WebDAV upload failed (\(remotePath)): \(error.localizedDescription)")
-                        finish(.failure(WebDAVErrorMapper.mapError(error)))
+                        let resolved = self?.resolveTransferError(error) ?? error
+                        debugLog("❌ WebDAV upload failed (\(remotePath)): \(resolved.localizedDescription)")
+                        finish(.failure(WebDAVErrorMapper.mapError(resolved)))
                         return
                     }
 
@@ -775,7 +790,7 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                     }
 
                     Task { @MainActor in
-                        self.updateCurrentUploadProgress(progress: 1.0, bytesSent: fileSize, totalBytes: fileSize)
+                        self?.updateCurrentUploadProgress(progress: 1.0, bytesSent: fileSize, totalBytes: fileSize)
                     }
                     finish(.success(()))
                 },
@@ -1458,6 +1473,9 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                 return true
                 
             } catch {
+                if let certError = consumePendingCertificateError() {
+                    throw certError
+                }
                 // If file upload fails, still consider it a success if we could connect and list the directory
                 self.logger.warning("File upload test failed, but connection was established. This might be due to read-only access.")
                 return true
