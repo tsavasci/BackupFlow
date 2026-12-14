@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-enum WebDAVCertificateError: LocalizedError {
+enum WebDAVCertificateError: LocalizedError, Equatable, Sendable {
     case changedCertificate(host: String, port: Int)
     case keychainFailure(OSStatus)
 

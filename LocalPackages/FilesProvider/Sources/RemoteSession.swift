@@ -55,6 +55,7 @@ final public class SessionDelegate: NSObject, URLSessionDataDelegate, URLSession
     
     weak var fileProvider: (FileProviderBasicRemote & FileProviderOperations)?
     var credential: URLCredential?
+    public var serverTrustValidator: ((_ serverTrust: SecTrust, _ host: String, _ port: Int) -> (URLSession.AuthChallengeDisposition, URLCredential?))?
     
     public init(fileProvider: FileProviderBasicRemote & FileProviderOperations) {
         self.fileProvider = fileProvider
@@ -227,6 +228,18 @@ final public class SessionDelegate: NSObject, URLSessionDataDelegate, URLSession
     }
     
     private func authenticate(didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+           let serverTrust = challenge.protectionSpace.serverTrust,
+           let validator = serverTrustValidator {
+            let (disposition, trustCredential) = validator(
+                serverTrust,
+                challenge.protectionSpace.host,
+                challenge.protectionSpace.port
+            )
+            completionHandler(disposition, trustCredential)
+            return
+        }
+
         switch (challenge.previousFailureCount, credential != nil) {
         case (0...1, true):
             completionHandler(.useCredential, credential)

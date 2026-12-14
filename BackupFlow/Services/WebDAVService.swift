@@ -148,13 +148,45 @@ final class WebDAVService: NSObject, FileProviderDelegate {
     private var currentUploadProgressHandler: ((Double) -> Void)?
     
     private let networkMonitor = WebDAVNetworkMonitor()
-    
+    private let serverTrustEvaluator = WebDAVServerTrustEvaluator()
+    private nonisolated(unsafe) var lastPinnedCertificateFingerprint: String?
+    private nonisolated(unsafe) var pendingCertificateError: WebDAVCertificateError?
+
     private var isVerboseLoggingEnabled: Bool {
         UserDefaults.standard.bool(forKey: "WebDAVVerboseLogging")
     }
-    
+
+    /// TOFU SHA-256 certificate pinning is always active for local/self-signed WebDAV servers.
     private var allowSelfSignedCertificates: Bool {
-        UserDefaults.standard.bool(forKey: "WebDAVAllowSelfSigned")
+        true
+    }
+
+    nonisolated func recordPinnedCertificateFingerprint(_ fingerprint: String) {
+        lock.lock()
+        lastPinnedCertificateFingerprint = fingerprint
+        lock.unlock()
+    }
+
+    nonisolated func recordCertificateError(_ error: WebDAVCertificateError) {
+        lock.lock()
+        pendingCertificateError = error
+        lock.unlock()
+    }
+
+    nonisolated func consumeLastPinnedCertificateFingerprint() -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        let value = lastPinnedCertificateFingerprint
+        lastPinnedCertificateFingerprint = nil
+        return value
+    }
+
+    private nonisolated func consumePendingCertificateError() -> WebDAVCertificateError? {
+        lock.lock()
+        defer { lock.unlock() }
+        let value = pendingCertificateError
+        pendingCertificateError = nil
+        return value
     }
     
     private func executeWithRetry<T>(maxAttempts: Int = 3, _ operation: @escaping () async throws -> T) async throws -> T {
@@ -358,17 +390,44 @@ final class WebDAVService: NSObject, FileProviderDelegate {
             self.logger.error("\(error.localizedDescription)")
             throw error
         }
-        
+
+        _ = consumeLastPinnedCertificateFingerprint()
+        _ = consumePendingCertificateError()
+        let evaluator = self.serverTrustEvaluator
+        if let providerDelegate = provider.session.delegate as? SessionDelegate {
+            providerDelegate.serverTrustValidator = { [weak self] serverTrust, challengeHost, challengePort in
+                let decision = evaluator.evaluateConnectionTrust(
+                    serverTrust,
+                    host: challengeHost,
+                    port: challengePort,
+                    onNewPin: { fingerprint in
+                        self?.recordPinnedCertificateFingerprint(fingerprint)
+                    }
+                )
+                if let certError = decision.error {
+                    self?.recordCertificateError(certError)
+                }
+                let trustCred = decision.useServerTrustCredential ? URLCredential(trust: serverTrust) : nil
+                return (decision.disposition, trustCred)
+            }
+        }
+
         self.logger.info("WebDAV provider created")
-        
+
         // Store the provider before testing connection
         self.webdavProvider = provider
-        
+
         // Store base URL and credentials for foreground/background URLSession requests
         self.currentBaseURL = url
         self.currentCredential = credential
         self.backgroundSessionDelegate.credential = credential
         self.backgroundSessionDelegate.allowSelfSigned = self.allowSelfSignedCertificates
+        self.backgroundSessionDelegate.onNewCertificatePinned = { [weak self] fingerprint in
+            self?.recordPinnedCertificateFingerprint(fingerprint)
+        }
+        self.backgroundSessionDelegate.onCertificateTrustError = { [weak self] certError in
+            self?.recordCertificateError(certError)
+        }
         debugLog("🌐 WebDAV bağlanıyor: \(connectionInfo.scheme)://\(connectionInfo.host):\(port)\(connectionInfo.path) (selfSigned: \(self.allowSelfSignedCertificates))")
         
         self.isConnected = false
@@ -417,6 +476,17 @@ final class WebDAVService: NSObject, FileProviderDelegate {
     /// Turns a failed connection test into an error whose message says what to check
     /// (address, credentials, certificate, WebDAV path), keeping the original as underlying error.
     private func connectionTestError(from error: Error) -> NSError {
+        if let certError = consumePendingCertificateError() {
+            return NSError(
+                domain: "WebDAVCertificateError",
+                code: NSURLErrorServerCertificateUntrusted,
+                userInfo: [
+                    NSLocalizedDescriptionKey: certError.localizedDescription,
+                    NSUnderlyingErrorKey: error
+                ]
+            )
+        }
+
         var errorMessage = "Could not connect to server."
         var errorCode = -1
 
@@ -1350,8 +1420,21 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                 try testContent.write(to: tempURL, options: .atomic)
                 defer { try? fileManager.removeItem(at: tempURL) }
 
+                let trustDelegate = WebDAVForegroundTrustSessionDelegate(
+                    evaluator: self.serverTrustEvaluator,
+                    credential: self.currentCredential,
+                    onNewPin: { [weak self] fingerprint in
+                        self?.recordPinnedCertificateFingerprint(fingerprint)
+                    },
+                    onTrustError: { [weak self] certError in
+                        self?.recordCertificateError(certError)
+                    }
+                )
+                let probeSession = URLSession(configuration: .ephemeral, delegate: trustDelegate, delegateQueue: nil)
+                defer { probeSession.finishTasksAndInvalidate() }
+
                 let putRequest = try makeUploadRequest(remotePath: testFilePath)
-                let (_, response) = try await URLSession.shared.upload(for: putRequest, fromFile: tempURL)
+                let (_, response) = try await probeSession.upload(for: putRequest, fromFile: tempURL)
                 if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
                     throw NSError(
                         domain: "WebDAVService",
@@ -1368,7 +1451,7 @@ final class WebDAVService: NSObject, FileProviderDelegate {
                     if let authHeader = putRequest.value(forHTTPHeaderField: "Authorization") {
                         deleteRequest.setValue(authHeader, forHTTPHeaderField: "Authorization")
                     }
-                    _ = try? await URLSession.shared.data(for: deleteRequest)
+                    _ = try? await probeSession.data(for: deleteRequest)
                 }
                 
                 self.logger.info("WebDAV connection test completed successfully!")

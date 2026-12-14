@@ -10,12 +10,17 @@ final class WebDAVBackgroundSessionDelegate: NSObject, URLSessionDelegate, URLSe
     var allowSelfSigned: Bool
     var credential: URLCredential?
     var pinnedCertHashes: [String]?
+    var onNewCertificatePinned: (@Sendable (String) -> Void)?
+    var onCertificateTrustError: (@Sendable (WebDAVCertificateError) -> Void)?
+    private let trustEvaluator = WebDAVServerTrustEvaluator()
 
     init(
         logger: Logger,
-        allowSelfSigned: Bool = false,
+        allowSelfSigned: Bool = true,
         credential: URLCredential? = nil,
         pinnedCertHashes: [String]? = nil,
+        onNewCertificatePinned: (@Sendable (String) -> Void)? = nil,
+        onCertificateTrustError: (@Sendable (WebDAVCertificateError) -> Void)? = nil,
         onTaskProgress: ((URLSessionTask, Int64, Int64) -> Void)? = nil,
         onTaskComplete: ((URLSessionTask, Error?) -> Void)? = nil,
         onFinishEvents: @escaping () -> Void
@@ -24,6 +29,8 @@ final class WebDAVBackgroundSessionDelegate: NSObject, URLSessionDelegate, URLSe
         self.allowSelfSigned = allowSelfSigned
         self.credential = credential
         self.pinnedCertHashes = pinnedCertHashes
+        self.onNewCertificatePinned = onNewCertificatePinned
+        self.onCertificateTrustError = onCertificateTrustError
         self.onTaskProgress = onTaskProgress
         self.onTaskComplete = onTaskComplete
         self.onFinishEvents = onFinishEvents
@@ -83,50 +90,28 @@ final class WebDAVBackgroundSessionDelegate: NSObject, URLSessionDelegate, URLSe
             }
             return
         }
-        // Handle TLS server trust
+        // Handle TLS server trust via TOFU SHA-256 evaluator
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
            let serverTrust = challenge.protectionSpace.serverTrust {
             let host = challenge.protectionSpace.host
             let port = challenge.protectionSpace.port
-
-            // 1. If explicit pinning is configured, validate against pinned hashes
-            if let pins = pinnedCertHashes, !pins.isEmpty, let serverHash = leafCertificateSHA256Base64(from: serverTrust) {
-                if pins.contains(serverHash) {
-                    completionHandler(.useCredential, URLCredential(trust: serverTrust))
-                } else {
-                    self.logger.error("🔒 TLS pinning failed: server certificate hash not in pinned set")
-                    completionHandler(.cancelAuthenticationChallenge, nil)
-                }
-                return
+            let pinSet = pinnedCertHashes.map(Set.init)
+            let decision = trustEvaluator.evaluateConnectionTrust(
+                serverTrust,
+                host: host,
+                port: port,
+                pinnedHashes: pinSet,
+                allowTOFUForSelfSigned: allowSelfSigned,
+                onNewPin: onNewCertificatePinned
+            )
+            if decision.isNewTOFUPin {
+                self.logger.info("🔒 Stored new self-signed certificate fingerprint for \(host):\(port)")
+            } else if let error = decision.error {
+                self.logger.error("🔒 TLS certificate verification failed for \(host):\(port): \(error.localizedDescription)")
+                onCertificateTrustError?(error)
             }
-
-            // 2. Standard system trust evaluation (valid CA certificates)
-            var secError: CFError?
-            let isTrustedBySystem = SecTrustEvaluateWithError(serverTrust, &secError)
-            if isTrustedBySystem {
-                completionHandler(.performDefaultHandling, nil)
-                return
-            }
-
-            // 3. Self-signed or untrusted CA certificate: pin and validate against WebDAVCertificateStore
-            if allowSelfSigned, let serverHash = leafCertificateSHA256Base64(from: serverTrust) {
-                do {
-                    let isNew = try WebDAVCertificateStore.shared.validate(fingerprint: serverHash, host: host, port: port)
-                    if isNew {
-                        self.logger.info("🔒 Stored new self-signed certificate fingerprint for \(host):\(port)")
-                    } else {
-                        self.logger.debug("🔒 Verified existing self-signed certificate fingerprint for \(host):\(port)")
-                    }
-                    completionHandler(.useCredential, URLCredential(trust: serverTrust))
-                } catch {
-                    self.logger.error("🔒 TLS certificate verification failed for \(host):\(port): \(error.localizedDescription)")
-                    completionHandler(.cancelAuthenticationChallenge, nil)
-                }
-                return
-            }
-
-            // Self-signed certificates not permitted or unable to parse leaf hash
-            completionHandler(.performDefaultHandling, nil)
+            let trustCred = decision.useServerTrustCredential ? URLCredential(trust: serverTrust) : nil
+            completionHandler(decision.disposition, trustCred)
             return
         }
         completionHandler(.performDefaultHandling, nil)
