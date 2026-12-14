@@ -2,10 +2,12 @@ import Foundation
 import Network
 import Observation
 
-/// Discovers local NAS and file servers on the LAN via Bonjour (mDNS / DNS-SD) using `NWBrowser`.
+/// Hybrid LAN server discovery orchestrator combining Bonjour (mDNS / DNS-SD)
+/// with a two-stage `/24` active TCP port sweep and FTP / SSH / WebDAV protocol verification.
 @MainActor
 @Observable
 final class LocalServerDiscoveryService {
+    // Temporary compatibility model removed in Task 6 once LocalServerDiscoverySheet migrates to DiscoveredHost.
     struct DiscoveredServer: Identifiable, Hashable, Sendable {
         let id: String
         let name: String
@@ -16,25 +18,43 @@ final class LocalServerDiscoveryService {
         let usesHTTPS: Bool
     }
 
-    static let supportedServiceTypes = [
-        "_sftp-ssh._tcp",
-        "_webdavs._tcp",
-        "_webdav._tcp",
-        "_ftp._tcp"
-    ]
+    static let supportedServiceTypes = BonjourDiscoveryScanner.supportedServiceTypes
 
-    private(set) var discoveredServers: [DiscoveredServer] = []
+    private(set) var hosts: [DiscoveredHost] = []
     private(set) var isScanning = false
+    private(set) var activeScanProgress: Double = 0
+    private(set) var permissionDenied = false
+    private(set) var hasWiFiOrEthernet = true
+    private(set) var isVPNActive = false
     private(set) var lastErrorMessage: String?
 
-    private var browsers: [String: NWBrowser] = [:]
-    private var resultsByType: [String: [DiscoveredServer]] = [:]
+    var discoveredServers: [DiscoveredServer] { [] }
+
+    private let networkInspector: @Sendable () -> LANNetworkState
+    private let sweeper: TCPPortSweeper
+    private let verifier: ProtocolProbeVerifier
+    private let enableBonjour: Bool
+    private let bonjourScanner = BonjourDiscoveryScanner()
+    private var scanGeneration: UInt64 = 0
+    private var activeScanTask: Task<Void, Never>?
+
+    init(
+        networkInspector: @escaping @Sendable () -> LANNetworkState = { LANInterfaceInspector.currentNetworkState() },
+        sweeper: TCPPortSweeper = TCPPortSweeper(),
+        verifier: ProtocolProbeVerifier = ProtocolProbeVerifier(),
+        enableBonjour: Bool = true
+    ) {
+        self.networkInspector = networkInspector
+        self.sweeper = sweeper
+        self.verifier = verifier
+        self.enableBonjour = enableBonjour
+    }
 
     nonisolated static func targetInfo(for serviceType: String) -> (target: BackupTarget, defaultPort: Int, usesHTTPS: Bool) {
         switch serviceType {
         case "_ftp._tcp":
             return (.ftp, 21, false)
-        case "_sftp-ssh._tcp":
+        case "_sftp-ssh._tcp", "_ssh._tcp":
             return (.sftp, 22, false)
         case "_webdavs._tcp":
             return (.webdav, 443, true)
@@ -45,127 +65,8 @@ final class LocalServerDiscoveryService {
         }
     }
 
-    func startDiscovery() {
-        stopDiscovery()
-        isScanning = true
-        lastErrorMessage = nil
-
-        for serviceType in Self.supportedServiceTypes {
-            let descriptor = NWBrowser.Descriptor.bonjour(type: serviceType, domain: "local.")
-            let parameters = NWParameters()
-            parameters.includePeerToPeer = true
-            let browser = NWBrowser(for: descriptor, using: parameters)
-
-            browser.stateUpdateHandler = { [weak self] state in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    if case .failed(let error) = state {
-                        self.lastErrorMessage = error.localizedDescription
-                    }
-                }
-            }
-
-            browser.browseResultsChangedHandler = { [weak self] results, _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    let info = Self.targetInfo(for: serviceType)
-                    var mapped: [DiscoveredServer] = []
-                    for result in results {
-                        if case .service(let name, let type, let domain, _) = result.endpoint {
-                            let id = "\(type)|\(name)|\(domain)"
-                            mapped.append(
-                                DiscoveredServer(
-                                    id: id,
-                                    name: name,
-                                    serviceType: serviceType,
-                                    domain: domain,
-                                    target: info.target,
-                                    defaultPort: info.defaultPort,
-                                    usesHTTPS: info.usesHTTPS
-                                )
-                            )
-                        }
-                    }
-                    self.resultsByType[serviceType] = mapped
-                    self.rebuildDiscoveredList()
-                }
-            }
-
-            browsers[serviceType] = browser
-            browser.start(queue: .main)
-        }
-    }
-
-    func stopDiscovery() {
-        for browser in browsers.values {
-            browser.cancel()
-        }
-        browsers.removeAll()
-        resultsByType.removeAll()
-        isScanning = false
-    }
-
-    /// Resolves a Bonjour service endpoint to a host/IP and port with a short timeout.
-    /// Falls back to `<name>.local` and the protocol default port if direct resolution times out.
-    func resolve(_ server: DiscoveredServer) async -> (host: String, port: Int) {
-        let fallbackHost = Self.fallbackHostName(for: server.name)
-        let fallback = (host: fallbackHost, port: server.defaultPort)
-
-        let endpoint = NWEndpoint.service(
-            name: server.name,
-            type: server.serviceType,
-            domain: server.domain,
-            interface: nil
-        )
-        let connection = NWConnection(to: endpoint, using: .tcp)
-
-        nonisolated final class ResumeGate: @unchecked Sendable {
-            private let lock = NSLock()
-            private var resumed = false
-
-            func tryClaim() -> Bool {
-                lock.lock()
-                defer { lock.unlock() }
-                guard !resumed else { return false }
-                resumed = true
-                return true
-            }
-        }
-
-        return await withCheckedContinuation { continuation in
-            let gate = ResumeGate()
-
-            @Sendable func finish(with value: (host: String, port: Int)) {
-                guard gate.tryClaim() else { return }
-                connection.cancel()
-                continuation.resume(returning: value)
-            }
-
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    if case .hostPort(let host, let port)? = connection.currentPath?.remoteEndpoint {
-                        let rawHost = "\(host)"
-                            .split(separator: "%", maxSplits: 1)
-                            .first
-                            .map(String.init) ?? fallbackHost
-                        finish(with: (host: rawHost, port: Int(port.rawValue)))
-                    } else {
-                        finish(with: fallback)
-                    }
-                case .failed, .cancelled:
-                    finish(with: fallback)
-                default:
-                    break
-                }
-            }
-
-            connection.start(queue: .global(qos: .userInitiated))
-
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 3.5) {
-                finish(with: fallback)
-            }
-        }
+    nonisolated static func isProbableSFTPBonjourType(_ serviceType: String) -> Bool {
+        serviceType == "_ssh._tcp"
     }
 
     nonisolated static func fallbackHostName(for serviceName: String) -> String {
@@ -176,14 +77,194 @@ final class LocalServerDiscoveryService {
         return cleaned.hasSuffix(".local") ? cleaned : "\(cleaned).local"
     }
 
-    private func rebuildDiscoveredList() {
-        discoveredServers = resultsByType.values
-            .flatMap { $0 }
-            .sorted { lhs, rhs in
-                if lhs.name == rhs.name {
-                    return lhs.serviceType < rhs.serviceType
+    func visibleHosts(includeUnverified: Bool) -> [DiscoveredHost] {
+        if includeUnverified {
+            return hosts.filter { !$0.endpoints.isEmpty }
+        }
+        return hosts.filter { !$0.visibleEndpoints(includeUnverified: false).isEmpty }
+    }
+
+    var hiddenUnverifiedHostCount: Int {
+        hosts.filter {
+            $0.visibleEndpoints(includeUnverified: false).isEmpty && !$0.endpoints.isEmpty
+        }.count
+    }
+
+    func startDiscovery() {
+        stopDiscovery()
+
+        hosts = []
+        activeScanProgress = 0
+        permissionDenied = false
+        lastErrorMessage = nil
+
+        let lanState = networkInspector()
+        hasWiFiOrEthernet = lanState.hasWiFiOrEthernet
+        isVPNActive = lanState.isVPNActive
+
+        scanGeneration &+= 1
+        let generation = scanGeneration
+        let aggregator = DiscoveryAggregator()
+        let verifier = self.verifier
+        let sweeper = self.sweeper
+
+        if enableBonjour {
+            bonjourScanner.start(
+                verifier: verifier,
+                onUpsert: { [weak self] raw, tlsStatus in
+                    guard let self, self.scanGeneration == generation else { return }
+                    let info = Self.targetInfo(for: raw.serviceType)
+                    let hostAddress = raw.resolvedIPv4 ?? raw.resolvedHost ?? Self.fallbackHostName(for: raw.name)
+                    let port = raw.resolvedPort ?? info.defaultPort
+                    let endpoint = DiscoveredEndpoint(
+                        id: "\(raw.id)|\(port)",
+                        target: info.target,
+                        host: hostAddress,
+                        port: port,
+                        usesHTTPS: info.usesHTTPS,
+                        webdavPath: raw.webdavPath,
+                        confidence: .bonjour,
+                        isProbableSFTP: Self.isProbableSFTPBonjourType(raw.serviceType),
+                        tlsStatus: tlsStatus,
+                        bonjourServiceType: raw.serviceType
+                    )
+                    Task { @MainActor [weak self] in
+                        let updated = await aggregator.upsertBonjour(
+                            serviceID: raw.id,
+                            displayName: raw.name,
+                            hostname: Self.fallbackHostName(for: raw.name),
+                            resolvedIPv4: raw.resolvedIPv4,
+                            endpoint: endpoint
+                        )
+                        guard let self, self.scanGeneration == generation else { return }
+                        self.hosts = updated
+                    }
+                },
+                onRemove: { [weak self] serviceID in
+                    Task { @MainActor [weak self] in
+                        let updated = await aggregator.removeBonjour(serviceID: serviceID)
+                        guard let self, self.scanGeneration == generation else { return }
+                        self.hosts = updated
+                    }
+                },
+                onPermissionDenied: { [weak self] in
+                    guard let self, self.scanGeneration == generation else { return }
+                    self.handlePermissionDenied()
+                },
+                onError: { [weak self] message in
+                    guard let self, self.scanGeneration == generation else { return }
+                    self.lastErrorMessage = message
                 }
-                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            )
+        }
+
+        guard lanState.hasWiFiOrEthernet, !lanState.subnetHosts.isEmpty else {
+            isScanning = false
+            activeScanProgress = 0
+            return
+        }
+
+        isScanning = true
+        let subnetHosts = lanState.subnetHosts
+
+        activeScanTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+
+            let (openStream, openContinuation) = AsyncStream<(String, Int)>.makeStream()
+
+            await withTaskGroup(of: Void.self) { outerGroup in
+                // Producer: Stage 1 fast TCP sweep
+                outerGroup.addTask {
+                    await sweeper.sweep(
+                        hosts: subnetHosts,
+                        onProgress: { completed, total in
+                            let ratio = total > 0 ? min(0.98, Double(completed) / Double(total)) : 1.0
+                            await MainActor.run { [weak self] in
+                                guard let self, self.scanGeneration == generation else { return }
+                                self.activeScanProgress = ratio
+                            }
+                        },
+                        onOpenPort: { ip, port in
+                            openContinuation.yield((ip, port))
+                        },
+                        onPermissionDenied: {
+                            await MainActor.run { [weak self] in
+                                guard let self, self.scanGeneration == generation else { return }
+                                self.handlePermissionDenied()
+                            }
+                        }
+                    )
+                    openContinuation.finish()
+                }
+
+                // Consumer: Stage 2 bounded (16 concurrent) protocol probe verifiers
+                outerGroup.addTask {
+                    await withTaskGroup(of: (String, DiscoveredEndpoint).self) { verifyGroup in
+                        var iterator = openStream.makeAsyncIterator()
+                        var inFlight = 0
+                        let maxVerifyConcurrency = 16
+
+                        while inFlight < maxVerifyConcurrency, let (ip, port) = await iterator.next() {
+                            if Task.isCancelled { break }
+                            inFlight += 1
+                            verifyGroup.addTask {
+                                let verified = await verifier.verify(ip: ip, port: port)
+                                return (ip, verified)
+                            }
+                        }
+
+                        while let (ip, endpoint) = await verifyGroup.next() {
+                            inFlight -= 1
+                            if !Task.isCancelled {
+                                let snapshot = await aggregator.upsertProbeEndpoint(ipAddress: ip, endpoint: endpoint)
+                                await MainActor.run { [weak self] in
+                                    guard let self, self.scanGeneration == generation else { return }
+                                    self.hosts = snapshot
+                                }
+                            }
+                            if !Task.isCancelled, let (nextIP, nextPort) = await iterator.next() {
+                                inFlight += 1
+                                verifyGroup.addTask {
+                                    let verified = await verifier.verify(ip: nextIP, port: nextPort)
+                                    return (nextIP, verified)
+                                }
+                            }
+                        }
+                    }
+                }
             }
+
+            guard !Task.isCancelled else { return }
+            await MainActor.run { [weak self] in
+                guard let self, self.scanGeneration == generation else { return }
+                self.activeScanProgress = 1.0
+                self.isScanning = false
+            }
+        }
+    }
+
+    func stopDiscovery() {
+        activeScanTask?.cancel()
+        activeScanTask = nil
+        bonjourScanner.stop()
+        isScanning = false
+    }
+
+    func resolve(_ server: DiscoveredServer) async -> (host: String, port: Int) {
+        let resolved = await BonjourDiscoveryScanner.resolveEndpoint(
+            name: server.name,
+            type: server.serviceType,
+            domain: server.domain,
+            defaultPort: server.defaultPort,
+            timeout: 2.5
+        )
+        return (host: resolved.ipv4 ?? resolved.host, port: resolved.port)
+    }
+
+    private func handlePermissionDenied() {
+        permissionDenied = true
+        activeScanTask?.cancel()
+        activeScanTask = nil
+        isScanning = false
     }
 }

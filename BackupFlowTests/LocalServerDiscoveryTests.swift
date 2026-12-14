@@ -364,4 +364,55 @@ final class LocalServerDiscoveryTests: XCTestCase {
         let denied = await collector.denied
         XCTAssertTrue(denied)
     }
+
+    @MainActor
+    func testDiscoveryServiceTargetInfoIncludesSSHBannerAndProbableFlag() {
+        let ssh = LocalServerDiscoveryService.targetInfo(for: "_ssh._tcp")
+        XCTAssertEqual(ssh.target, .sftp)
+        XCTAssertEqual(ssh.defaultPort, 22)
+        XCTAssertFalse(ssh.usesHTTPS)
+        XCTAssertTrue(LocalServerDiscoveryService.isProbableSFTPBonjourType("_ssh._tcp"))
+        XCTAssertFalse(LocalServerDiscoveryService.isProbableSFTPBonjourType("_sftp-ssh._tcp"))
+    }
+
+    @MainActor
+    func testDiscoveryServiceStreamsActiveScanAndSkipsSweepWhenOffWiFi() async {
+        let offlineService = LocalServerDiscoveryService(
+            networkInspector: { LANNetworkState(localIPv4: nil, subnetHosts: [], hasWiFiOrEthernet: false, isVPNActive: false) },
+            enableBonjour: false
+        )
+        offlineService.startDiscovery()
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertFalse(offlineService.hasWiFiOrEthernet)
+        XCTAssertFalse(offlineService.isScanning)
+
+        let sweeper = TCPPortSweeper(ports: [21, 80], maxConcurrency: 2, timeout: 0.05) { host, port, _ in
+            if (host == "192.168.1.20" && port == 21) || (host == "192.168.1.1" && port == 80) {
+                return .open
+            }
+            return .closedOrTimeout
+        }
+        let verifier = ProtocolProbeVerifier(
+            transport: MockProbeTransport(
+                banners: ["192.168.1.20:21": "220 FTP Ready\r\n"],
+                httpHandler: { _, _, _ in WebDAVHTTPProbeResponse(statusCode: 404, headers: [:], tlsStatus: .notApplicable) }
+            )
+        )
+        let service = LocalServerDiscoveryService(
+            networkInspector: { LANNetworkState(localIPv4: "192.168.1.5", subnetHosts: ["192.168.1.1", "192.168.1.20"], hasWiFiOrEthernet: true, isVPNActive: true) },
+            sweeper: sweeper,
+            verifier: verifier,
+            enableBonjour: false
+        )
+        service.startDiscovery()
+        while service.isScanning {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertTrue(service.isVPNActive)
+        XCTAssertEqual(service.activeScanProgress, 1.0, accuracy: 0.001)
+        XCTAssertEqual(service.visibleHosts(includeUnverified: false).count, 1)
+        XCTAssertEqual(service.visibleHosts(includeUnverified: false).first?.ipAddress, "192.168.1.20")
+        XCTAssertEqual(service.hiddenUnverifiedHostCount, 1)
+        XCTAssertEqual(service.visibleHosts(includeUnverified: true).count, 2)
+    }
 }
