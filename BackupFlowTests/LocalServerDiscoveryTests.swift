@@ -245,4 +245,123 @@ final class LocalServerDiscoveryTests: XCTestCase {
         XCTAssertTrue(hosts[1].visibleEndpoints(includeUnverified: false).isEmpty)
         XCTAssertEqual(hosts[1].visibleEndpoints(includeUnverified: true).count, 1)
     }
+
+    struct MockProbeTransport: ProtocolProbeTransport {
+        var banners: [String: String] = [:]
+        var httpHandler: @Sendable (String, URL, [String: String]) -> WebDAVHTTPProbeResponse?
+
+        func readGreetingBanner(host: String, port: Int, maxBytes: Int, timeout: TimeInterval) async -> String? {
+            banners["\(host):\(port)"]
+        }
+
+        func sendHTTPProbe(method: String, url: URL, headers: [String: String], timeout: TimeInterval) async -> WebDAVHTTPProbeResponse? {
+            httpHandler(method, url, headers)
+        }
+    }
+
+    func testProtocolProbeVerifierValidatesFTPAndProbableSSHBanners() async {
+        let transport = MockProbeTransport(
+            banners: [
+                "192.168.1.10:21": "220-Welcome to vsFTPd\r\n220 Ready\r\n",
+                "192.168.1.10:22": "SSH-2.0-OpenSSH_9.6\r\n",
+                "192.168.1.11:21": "500 Service unavailable\r\n"
+            ],
+            httpHandler: { _, _, _ in nil }
+        )
+        let verifier = ProtocolProbeVerifier(transport: transport)
+
+        let ftpOK = await verifier.verify(ip: "192.168.1.10", port: 21)
+        XCTAssertEqual(ftpOK.target, .ftp)
+        XCTAssertEqual(ftpOK.confidence, .probeVerified)
+
+        let sshProbable = await verifier.verify(ip: "192.168.1.10", port: 22)
+        XCTAssertEqual(sshProbable.target, .sftp)
+        XCTAssertEqual(sshProbable.confidence, .probeVerified)
+        XCTAssertTrue(sshProbable.isProbableSFTP)
+
+        let ftpBad = await verifier.verify(ip: "192.168.1.11", port: 21)
+        XCTAssertEqual(ftpBad.confidence, .portOpenOnly)
+    }
+
+    func testProtocolProbeVerifierEliminatesRoutersPrefersNextcloudWebDAVAndUpgradesSubpath() async {
+        // Review Focus #1
+        let transport = MockProbeTransport(httpHandler: { method, url, _ in
+            let host = url.host ?? ""
+            let path = url.path.isEmpty ? "/" : url.path
+            switch (host, method, path) {
+            case ("192.168.1.1", "OPTIONS", _):
+                return WebDAVHTTPProbeResponse(statusCode: 200, headers: ["Allow": "GET, POST"], tlsStatus: .notApplicable)
+            case ("192.168.1.1", "PROPFIND", _):
+                return WebDAVHTTPProbeResponse(statusCode: 405, headers: [:], tlsStatus: .notApplicable)
+
+            case ("192.168.1.50", "OPTIONS", "/"):
+                return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic"], tlsStatus: .untrustedSelfSigned)
+            case ("192.168.1.50", "PROPFIND", "/"):
+                return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic"], tlsStatus: .untrustedSelfSigned)
+            case ("192.168.1.50", "OPTIONS", "/webdav"):
+                return WebDAVHTTPProbeResponse(statusCode: 200, headers: ["DAV": "1, 2"], tlsStatus: .untrustedSelfSigned)
+
+            case ("192.168.1.120", _, "/remote.php/webdav"), ("192.168.1.120", _, "/remote.php/dav"):
+                return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic realm=\"Nextcloud\""], tlsStatus: .notApplicable)
+            default:
+                return WebDAVHTTPProbeResponse(statusCode: 404, headers: [:], tlsStatus: .notApplicable)
+            }
+        })
+
+        let verifier = ProtocolProbeVerifier(transport: transport)
+
+        let router = await verifier.verify(ip: "192.168.1.1", port: 80)
+        XCTAssertEqual(router.confidence, .portOpenOnly)
+
+        let synology = await verifier.verify(ip: "192.168.1.50", port: 5006)
+        XCTAssertEqual(synology.confidence, .probeVerified)
+        XCTAssertEqual(synology.webdavPath, "/webdav")
+        XCTAssertTrue(synology.usesHTTPS)
+        XCTAssertEqual(synology.tlsStatus, .untrustedSelfSigned)
+
+        let nextcloud = await verifier.verify(ip: "192.168.1.120", port: 8080)
+        XCTAssertEqual(nextcloud.confidence, .probeVerified)
+        XCTAssertEqual(nextcloud.webdavPath, "/remote.php/webdav")
+    }
+
+    func testTCPPortSweeperStreamsOpenPortsAndStopsOnPermissionDenied() async {
+        let sweeper = TCPPortSweeper(ports: [21, 22], maxConcurrency: 4, timeout: 0.1) { host, port, _ in
+            if host == "192.168.1.10" && port == 22 { return .open }
+            return .closedOrTimeout
+        }
+        actor Collector {
+            var opened: [(String, Int)] = []
+            var finalProgress: (Int, Int) = (0, 0)
+            var denied = false
+            func add(_ ip: String, _ p: Int) { opened.append((ip, p)) }
+            func progress(_ c: Int, _ t: Int) { finalProgress = (c, t) }
+            func markDenied() { denied = true }
+        }
+        let collector = Collector()
+        await sweeper.sweep(
+            hosts: ["192.168.1.1", "192.168.1.10"],
+            onProgress: { c, t in await collector.progress(c, t) },
+            onOpenPort: { ip, p in await collector.add(ip, p) },
+            onPermissionDenied: {}
+        )
+        let opened = await collector.opened
+        let progress = await collector.finalProgress
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertEqual(opened.first?.0, "192.168.1.10")
+        XCTAssertEqual(opened.first?.1, 22)
+        XCTAssertEqual(progress.0, 4)
+        XCTAssertEqual(progress.1, 4)
+
+        let deniedSweeper = TCPPortSweeper(ports: [21, 22], maxConcurrency: 1, timeout: 0.1) { _, _, _ in
+            .localNetworkDenied
+        }
+        await deniedSweeper.sweep(
+            hosts: ["192.168.1.1", "192.168.1.2", "192.168.1.3"],
+            onProgress: { _, _ in },
+            onOpenPort: { _, _ in },
+            onPermissionDenied: { await collector.markDenied() }
+        )
+        let denied = await collector.denied
+        XCTAssertTrue(denied)
+    }
 }
