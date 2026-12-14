@@ -1238,7 +1238,7 @@ final class SFTPService: NSObject, @unchecked Sendable {
             settings.connectTimeout = .seconds(20)
 
             let ssh = try await SSHClient.connect(to: settings)
-            let sftp = try await ssh.openSFTP()
+            let sftp = try await Self.openSFTPWithTimeout(on: ssh, seconds: 12)
             setClients(ssh: ssh, sftp: sftp)
             debugLog("✅ SFTP connected and subsystem opened: \(host):\(port)")
         } catch {
@@ -1257,6 +1257,56 @@ final class SFTPService: NSObject, @unchecked Sendable {
         }
 
         return hostKeyResult
+    }
+
+    private enum SubsystemRaceOutcome<Value: Sendable>: Sendable {
+        case opened(Value)
+        case timedOut
+    }
+
+    static func runWithSubsystemTimeout<T: Sendable>(
+        seconds: TimeInterval,
+        onTimeoutClose: @escaping @Sendable () async -> Void,
+        operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        try await withThrowingTaskGroup(of: SubsystemRaceOutcome<T>.self) { group in
+            group.addTask {
+                .opened(try await operation())
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(max(0.05, seconds) * 1_000_000_000))
+                await onTimeoutClose()
+                return .timedOut
+            }
+
+            guard let first = try await group.next() else {
+                throw makeSFTPError(.unavailable)
+            }
+            group.cancelAll()
+            switch first {
+            case .opened(let value):
+                return value
+            case .timedOut:
+                throw makeSFTPError(.unavailable)
+            }
+        }
+    }
+
+    private static func openSFTPWithTimeout(on ssh: SSHClient, seconds: TimeInterval) async throws -> SFTPClient {
+        final class UncheckedSSHBox: @unchecked Sendable {
+            let client: SSHClient
+            init(_ client: SSHClient) { self.client = client }
+        }
+        let box = UncheckedSSHBox(ssh)
+        return try await runWithSubsystemTimeout(
+            seconds: seconds,
+            onTimeoutClose: {
+                try? await box.client.close()
+            },
+            operation: {
+                try await box.client.openSFTP()
+            }
+        )
     }
 
     private enum PreflightOutcome: Sendable {

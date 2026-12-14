@@ -601,4 +601,28 @@ final class LocalServerDiscoveryTests: XCTestCase {
         XCTAssertEqual(synologyRoot.webdavPath, "/")
         XCTAssertEqual(synologyRoot.tlsStatus, .untrustedSelfSigned)
     }
+
+    func testSFTPSubsystemTimeoutFailsInsteadOfHangingWhenServerLacksSFTPSubsystem() async {
+        actor CloseFlag {
+            var didClose = false
+            func markClosed() { didClose = true }
+        }
+        let flag = CloseFlag()
+
+        do {
+            _ = try await SFTPService.runWithSubsystemTimeout(
+                seconds: 0.08,
+                onTimeoutClose: { await flag.markClosed() },
+                operation: {
+                    try await Task.sleep(nanoseconds: 5_000_000_000)
+                    return "never"
+                }
+            )
+            XCTFail("Expected SFTP subsystem timeout error when SSH server does not enable Subsystem sftp")
+        } catch let error as NSError {
+            XCTAssertEqual(error.domain, "SFTPError")
+        }
+        let closed = await flag.didClose
+        XCTAssertTrue(closed)
+    }
 }
