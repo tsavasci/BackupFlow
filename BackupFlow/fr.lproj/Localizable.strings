@@ -457,11 +457,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Analyser le réseau local";
 "backup.discovery.title" = "Découvrir des serveurs";
-"backup.discovery.local_devices" = "Réseau local (Bonjour)";
+"backup.discovery.local_devices" = "Serveurs du réseau local";
 "backup.discovery.saved_profiles" = "Profils de serveur enregistrés";
 "backup.discovery.searching" = "Recherche d'appareils NAS sur le réseau local…";
-"backup.discovery.footer" = "Nécessite l'autorisation Réseau local et Bonjour/mDNS activé sur votre NAS ou Mac.";
-
+"backup.discovery.footer" = "Détecte les serveurs FTP, SFTP et WebDAV via Bonjour et une vérification active du sous-réseau /24.";
 /* Restore & Archive Recovery */
 "restore.action" = "Restaurer";
 "restore.title" = "Restaurer des fichiers";
@@ -618,3 +617,19 @@
 "sr.kind.photo" = "Photo";
 "sr.kind.video" = "Vidéo";
 "sr.kind.other" = "Autre";
+
+"backup.discovery.scanning_progress" = "Analyse %d%%";
+"backup.discovery.empty" = "Aucun serveur FTP, SFTP ou WebDAV vérifié trouvé sur ce réseau.";
+"backup.discovery.permission_denied" = "L'accès au réseau local est désactivé. Activez-le dans Réglages pour détecter vos serveurs.";
+"backup.discovery.open_settings" = "Ouvrir Réglages";
+"backup.discovery.no_wifi" = "Non connecté au Wi-Fi ou à Ethernet. Connectez-vous à votre réseau Wi-Fi local.";
+"backup.discovery.vpn_active" = "VPN actif — le routage VPN peut masquer certains serveurs du réseau local.";
+"backup.discovery.verified" = "Vérifié";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP probable";
+"backup.discovery.untrusted_cert" = "Certificat non approuvé";
+"backup.discovery.cert_mismatch" = "Certificat modifié";
+"backup.discovery.unverified_port" = "Port ouvert";
+"backup.discovery.show_all_ports" = "Tout afficher (ports non vérifiés : %d)";
+"webdav.certificate_pinned_title" = "Alerte de sécurité WebDAV";
+"webdav.certificate_pinned_message" = "Nouveau certificat TLS auto-signé approuvé (TOFU). Empreinte SHA-256 : %@";

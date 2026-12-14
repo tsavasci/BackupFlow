@@ -454,11 +454,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Lokales Netzwerk scannen";
 "backup.discovery.title" = "Server entdecken";
-"backup.discovery.local_devices" = "Lokales Netzwerk (Bonjour)";
+"backup.discovery.local_devices" = "Server im lokalen Netzwerk";
 "backup.discovery.saved_profiles" = "Gespeicherte Serverprofile";
 "backup.discovery.searching" = "Suche nach NAS-Geräten im lokalen Netzwerk…";
-"backup.discovery.footer" = "Erfordert die Berechtigung für das lokale Netzwerk und aktiviertes Bonjour/mDNS.";
-
+"backup.discovery.footer" = "Erkennt FTP-, SFTP- und WebDAV-Server über Bonjour und aktive /24-Netzwerkprüfung.";
 /* Restore & Archive Recovery */
 "restore.action" = "Wiederherstellen";
 "restore.title" = "Dateien wiederherstellen";
@@ -615,3 +614,19 @@
 "sr.kind.photo" = "Foto";
 "sr.kind.video" = "Video";
 "sr.kind.other" = "Andere";
+
+"backup.discovery.scanning_progress" = "Scan %d%%";
+"backup.discovery.empty" = "Keine verifizierten FTP-, SFTP- oder WebDAV-Server in diesem Netzwerk gefunden.";
+"backup.discovery.permission_denied" = "Lokaler Netzwerkzugriff ist deaktiviert. Aktivieren Sie ihn in den Einstellungen, um Heimserver zu finden.";
+"backup.discovery.open_settings" = "Einstellungen öffnen";
+"backup.discovery.no_wifi" = "Nicht mit WLAN oder Ethernet verbunden. Verbinden Sie sich mit Ihrem lokalen WLAN.";
+"backup.discovery.vpn_active" = "VPN ist aktiv — das Tunnel-Routing kann lokale Server im WLAN verbergen.";
+"backup.discovery.verified" = "Verifiziert";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP möglich";
+"backup.discovery.untrusted_cert" = "Nicht vertrauenswürdiges Zertifikat";
+"backup.discovery.cert_mismatch" = "Zertifikat geändert";
+"backup.discovery.unverified_port" = "Offener Port";
+"backup.discovery.show_all_ports" = "Alle anzeigen (ungeprüfte Ports: %d)";
+"webdav.certificate_pinned_title" = "WebDAV-Sicherheitshinweis";
+"webdav.certificate_pinned_message" = "Neuem selbstsigniertem TLS-Zertifikat vertraut (TOFU). SHA-256-Fingerabdruck: %@";

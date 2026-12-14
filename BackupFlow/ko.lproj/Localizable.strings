@@ -457,11 +457,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "로컬 네트워크 스캔";
 "backup.discovery.title" = "서버 검색";
-"backup.discovery.local_devices" = "로컬 네트워크(Bonjour)";
+"backup.discovery.local_devices" = "로컬 네트워크 서버";
 "backup.discovery.saved_profiles" = "저장된 서버 프로필";
 "backup.discovery.searching" = "로컬 네트워크에서 NAS 장치를 검색하는 중…";
-"backup.discovery.footer" = "로컬 네트워크 권한과 NAS 또는 Mac에서 Bonjour/mDNS 활성화가 필요합니다.";
-
+"backup.discovery.footer" = "Bonjour 및 /24 로컬 네트워크 활성 검증을 통해 FTP, SFTP, WebDAV 서버를 찾습니다.";
 /* Restore & Archive Recovery */
 "restore.action" = "복원";
 "restore.title" = "파일 복원";
@@ -618,3 +617,19 @@
 "sr.kind.photo" = "사진";
 "sr.kind.video" = "비디오";
 "sr.kind.other" = "기타";
+
+"backup.discovery.scanning_progress" = "스캔 중 %d%%";
+"backup.discovery.empty" = "이 네트워크에서 확인된 FTP, SFTP 또는 WebDAV 서버를 찾지 못했습니다.";
+"backup.discovery.permission_denied" = "로컬 네트워크 접근이 꺼져 있습니다. 홈 서버를 찾으려면 설정에서 권한을 허용하세요.";
+"backup.discovery.open_settings" = "설정 열기";
+"backup.discovery.no_wifi" = "Wi-Fi 또는 이더넷에 연결되어 있지 않습니다. 로컬 Wi-Fi에 연결하세요.";
+"backup.discovery.vpn_active" = "VPN 활성화됨 — 터널 라우팅으로 인해 일부 로컬 서버가 숨겨질 수 있습니다.";
+"backup.discovery.verified" = "확인됨";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP 가능성";
+"backup.discovery.untrusted_cert" = "신뢰할 수 없는 인증서";
+"backup.discovery.cert_mismatch" = "인증서 변경됨";
+"backup.discovery.unverified_port" = "열린 포트";
+"backup.discovery.show_all_ports" = "모두 표시(미확인 열린 포트: %d)";
+"webdav.certificate_pinned_title" = "WebDAV 보안 알림";
+"webdav.certificate_pinned_message" = "새 자체 서명 TLS 인증서를 신뢰했습니다(TOFU). SHA-256 지문: %@";

@@ -79,6 +79,8 @@ struct BackupView: View {
     @State private var backupTaskToStart: BackupTask? = nil
     @State private var showingSFTPHostKeyAlert = false
     @State private var sftpHostKeyAlertMessage = ""
+    @State private var showingWebDAVCertAlert = false
+    @State private var webdavCertAlertMessage = ""
     @State private var showingRemoteFolderPicker = false
     @State private var showingLocalServerDiscovery = false
     @State private var showingKeyImporter = false
@@ -189,10 +191,15 @@ struct BackupView: View {
         } message: {
             Text(sftpHostKeyAlertMessage)
         }
+        .alert("webdav.certificate_pinned_title".localized, isPresented: $showingWebDAVCertAlert) {
+            Button("backup.ok".localized, role: .cancel) {}
+        } message: {
+            Text(webdavCertAlertMessage)
+        }
         .sheet(isPresented: $showingLocalServerDiscovery) {
             LocalServerDiscoverySheet(
-                onSelectDiscovered: { server, host, port in
-                    form.applyDiscoveredServer(server, host: host, port: port)
+                onSelectEndpoint: { endpoint in
+                    form.applyDiscoveredEndpoint(endpoint)
                     connectionStatus = .idle
                 },
                 onSelectSavedProfile: { profile in
@@ -661,6 +668,9 @@ struct BackupView: View {
         if let fingerprint = result.newSFTPHostKeyFingerprint {
             sftpHostKeyAlertMessage = String(format: "sftp.hostkey_message".localized, fingerprint)
             showingSFTPHostKeyAlert = true
+        } else if let certFingerprint = result.newWebDAVCertificateFingerprint {
+            webdavCertAlertMessage = String(format: "webdav.certificate_pinned_message".localized, certFingerprint)
+            showingWebDAVCertAlert = true
         }
 
         isTestingConnection = false

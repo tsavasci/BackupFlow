@@ -454,11 +454,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "فحص الشبكة المحلية";
 "backup.discovery.title" = "اكتشاف الخوادم";
-"backup.discovery.local_devices" = "الشبكة المحلية (Bonjour)";
+"backup.discovery.local_devices" = "خوادم الشبكة المحلية";
 "backup.discovery.saved_profiles" = "ملفات الخوادم المحفوظة";
 "backup.discovery.searching" = "جارٍ البحث عن أجهزة NAS في الشبكة المحلية…";
-"backup.discovery.footer" = "يتطلب إذن الشبكة المحلية وتفعيل Bonjour/mDNS على جهاز NAS أو Mac.";
-
+"backup.discovery.footer" = "يكتشف خوادم FTP وSFTP وWebDAV عبر Bonjour والفحص النشط للشبكة المحلية /24.";
 /* Restore & Archive Recovery */
 "restore.action" = "استعادة";
 "restore.title" = "استعادة الملفات";
@@ -615,3 +614,19 @@
 "sr.kind.photo" = "صورة";
 "sr.kind.video" = "فيديو";
 "sr.kind.other" = "أخرى";
+
+"backup.discovery.scanning_progress" = "جارٍ الفحص %d%%";
+"backup.discovery.empty" = "لم يتم العثور على خوادم FTP أو SFTP أو WebDAV موثّقة على هذه الشبكة.";
+"backup.discovery.permission_denied" = "الوصول إلى الشبكة المحلية متوقف. فعّل إذن الشبكة المحلية من الإعدادات لاكتشاف خوادمك.";
+"backup.discovery.open_settings" = "فتح الإعدادات";
+"backup.discovery.no_wifi" = "غير متصل بـ Wi-Fi أو Ethernet. اتصل بشبكة Wi-Fi المحلية للبحث عن الخوادم.";
+"backup.discovery.vpn_active" = "VPN نشط — قد يخفي توجيه النفق بعض الخوادم على شبكتك المحلية.";
+"backup.discovery.verified" = "تم التحقق";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP محتمل";
+"backup.discovery.untrusted_cert" = "شهادة غير موثوقة";
+"backup.discovery.cert_mismatch" = "تغيّرت الشهادة";
+"backup.discovery.unverified_port" = "منفذ مفتوح";
+"backup.discovery.show_all_ports" = "إظهار الكل (منافذ غير محققة: %d)";
+"webdav.certificate_pinned_title" = "تنبيه أمان WebDAV";
+"webdav.certificate_pinned_message" = "تمت الثقة بشهادة TLS ذاتية التوقيع جديدة (TOFU). بصمة SHA-256: %@";

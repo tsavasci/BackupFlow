@@ -7,17 +7,6 @@ import Observation
 @MainActor
 @Observable
 final class LocalServerDiscoveryService {
-    // Temporary compatibility model removed in Task 6 once LocalServerDiscoverySheet migrates to DiscoveredHost.
-    struct DiscoveredServer: Identifiable, Hashable, Sendable {
-        let id: String
-        let name: String
-        let serviceType: String
-        let domain: String
-        let target: BackupTarget
-        let defaultPort: Int
-        let usesHTTPS: Bool
-    }
-
     static let supportedServiceTypes = BonjourDiscoveryScanner.supportedServiceTypes
 
     private(set) var hosts: [DiscoveredHost] = []
@@ -27,8 +16,6 @@ final class LocalServerDiscoveryService {
     private(set) var hasWiFiOrEthernet = true
     private(set) var isVPNActive = false
     private(set) var lastErrorMessage: String?
-
-    var discoveredServers: [DiscoveredServer] { [] }
 
     private let networkInspector: @Sendable () -> LANNetworkState
     private let sweeper: TCPPortSweeper
@@ -248,17 +235,6 @@ final class LocalServerDiscoveryService {
         activeScanTask = nil
         bonjourScanner.stop()
         isScanning = false
-    }
-
-    func resolve(_ server: DiscoveredServer) async -> (host: String, port: Int) {
-        let resolved = await BonjourDiscoveryScanner.resolveEndpoint(
-            name: server.name,
-            type: server.serviceType,
-            domain: server.domain,
-            defaultPort: server.defaultPort,
-            timeout: 2.5
-        )
-        return (host: resolved.ipv4 ?? resolved.host, port: resolved.port)
     }
 
     private func handlePermissionDenied() {

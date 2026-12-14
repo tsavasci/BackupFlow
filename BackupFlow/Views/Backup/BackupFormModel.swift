@@ -300,23 +300,21 @@ extension BackupFormModel {
             : "backup.fill_required_fields".localized
     }
 
-    func applyDiscoveredServer(
-        _ server: LocalServerDiscoveryService.DiscoveredServer,
-        host: String,
-        port: Int
-    ) {
-        selectedTarget = server.target
-        switch server.target {
+    func applyDiscoveredEndpoint(_ endpoint: DiscoveredEndpoint) {
+        selectedTarget = endpoint.target
+        switch endpoint.target {
         case .ftp:
-            ftpHost = host
-            ftpPort = "\(port)"
+            ftpHost = endpoint.host
+            ftpPort = "\(endpoint.port)"
         case .sftp:
-            sftpHost = host
-            sftpPort = "\(port)"
+            sftpHost = endpoint.host
+            sftpPort = "\(endpoint.port)"
         case .webdav:
-            let scheme = server.usesHTTPS ? "https" : "http"
-            webdavURL = "\(scheme)://\(host)"
-            webdavPort = "\(port)"
+            let scheme = endpoint.usesHTTPS ? "https" : "http"
+            let normalizedPath = DiscoveredEndpoint.normalizeWebDAVPath(endpoint.webdavPath)
+            let pathPart = normalizedPath == "/" ? "" : normalizedPath
+            webdavURL = "\(scheme)://\(endpoint.host)\(pathPart)"
+            webdavPort = "\(endpoint.port)"
         }
     }
 
@@ -426,6 +424,8 @@ extension BackupFormModel {
         let status: ConnectionStatus
         /// Set when an SFTP server presented a host key that was not known before.
         let newSFTPHostKeyFingerprint: String?
+        /// Set when a self-signed WebDAV server certificate was trusted for the first time via TOFU.
+        var newWebDAVCertificateFingerprint: String? = nil
     }
 
     /// Connects to the selected server once with the entered credentials.
@@ -469,7 +469,11 @@ extension BackupFormModel {
                     throw NSError(domain: "WebDAV Error", code: -1,
                                   userInfo: [NSLocalizedDescriptionKey: errorMessage])
                 }
-                return ConnectionTestResult(status: .success("backup.connection_success_webdav".localized), newSFTPHostKeyFingerprint: nil)
+                return ConnectionTestResult(
+                    status: .success("backup.connection_success_webdav".localized),
+                    newSFTPHostKeyFingerprint: nil,
+                    newWebDAVCertificateFingerprint: webDAVService.consumeLastPinnedCertificateFingerprint()
+                )
             }
         } catch let error as FTPError {
             return ConnectionTestResult(status: .failure(String(format: "backup.connection_error_ftp".localized, error.localizedDescription)), newSFTPHostKeyFingerprint: nil)

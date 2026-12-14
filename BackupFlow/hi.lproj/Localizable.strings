@@ -455,11 +455,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "स्थानीय नेटवर्क स्कैन करें";
 "backup.discovery.title" = "सर्वर खोजें";
-"backup.discovery.local_devices" = "स्थानीय नेटवर्क (Bonjour)";
+"backup.discovery.local_devices" = "स्थानीय नेटवर्क सर्वर";
 "backup.discovery.saved_profiles" = "सहेजे गए सर्वर प्रोफ़ाइल";
 "backup.discovery.searching" = "स्थानीय नेटवर्क पर NAS डिवाइस खोजे जा रहे हैं…";
-"backup.discovery.footer" = "स्थानीय नेटवर्क अनुमति और आपके NAS या Mac पर Bonjour/mDNS सक्षम होना आवश्यक है।";
-
+"backup.discovery.footer" = "Bonjour और सक्रिय /24 नेटवर्क सत्यापन के माध्यम से FTP, SFTP और WebDAV सर्वर खोजता है।";
 /* Restore & Archive Recovery */
 "restore.action" = "पुनर्स्थापित करें";
 "restore.title" = "फ़ाइलें पुनर्स्थापित करें";
@@ -616,3 +615,19 @@
 "sr.kind.photo" = "फ़ोटो";
 "sr.kind.video" = "वीडियो";
 "sr.kind.other" = "अन्य";
+
+"backup.discovery.scanning_progress" = "स्कैन हो रहा है %d%%";
+"backup.discovery.empty" = "इस नेटवर्क पर कोई सत्यापित FTP, SFTP या WebDAV सर्वर नहीं मिला।";
+"backup.discovery.permission_denied" = "स्थानीय नेटवर्क एक्सेस बंद है। अपने होम सर्वर खोजने के लिए सेटिंग्स में अनुमति दें।";
+"backup.discovery.open_settings" = "सेटिंग्स खोलें";
+"backup.discovery.no_wifi" = "Wi-Fi या ईथरनेट से कनेक्ट नहीं है। सर्वर स्कैन करने के लिए स्थानीय Wi-Fi से जुड़ें।";
+"backup.discovery.vpn_active" = "VPN सक्रिय है — टनल रूटिंग स्थानीय Wi-Fi के कुछ सर्वर छिपा सकती है।";
+"backup.discovery.verified" = "सत्यापित";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP संभावित";
+"backup.discovery.untrusted_cert" = "अविश्वसनीय प्रमाणपत्र";
+"backup.discovery.cert_mismatch" = "प्रमाणपत्र बदल गया";
+"backup.discovery.unverified_port" = "खुला पोर्ट";
+"backup.discovery.show_all_ports" = "सभी दिखाएँ (असत्यापित खुले पोर्ट: %d)";
+"webdav.certificate_pinned_title" = "WebDAV सुरक्षा सूचना";
+"webdav.certificate_pinned_message" = "नए स्व-हस्ताक्षरित TLS प्रमाणपत्र पर भरोसा किया गया (TOFU)। SHA-256 फ़िंगरप्रिंट: %@";

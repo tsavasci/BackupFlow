@@ -453,11 +453,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Escanear rede local";
 "backup.discovery.title" = "Descobrir servidores";
-"backup.discovery.local_devices" = "Rede local (Bonjour)";
+"backup.discovery.local_devices" = "Servidores na rede local";
 "backup.discovery.saved_profiles" = "Perfis de servidor salvos";
 "backup.discovery.searching" = "Procurando dispositivos NAS na rede local…";
-"backup.discovery.footer" = "Requer permissão de Rede Local e Bonjour/mDNS ativado no seu NAS ou Mac.";
-
+"backup.discovery.footer" = "Descobre servidores FTP, SFTP e WebDAV via Bonjour e verificação ativa da sub-rede /24.";
 /* Restore & Archive Recovery */
 "restore.action" = "Restaurar";
 "restore.title" = "Restaurar arquivos";
@@ -614,3 +613,19 @@
 "sr.kind.photo" = "Foto";
 "sr.kind.video" = "Vídeo";
 "sr.kind.other" = "Outro";
+
+"backup.discovery.scanning_progress" = "Verificando %d%%";
+"backup.discovery.empty" = "Nenhum servidor FTP, SFTP ou WebDAV verificado foi encontrado nesta rede.";
+"backup.discovery.permission_denied" = "O acesso à Rede Local está desativado. Ative-o nos Ajustes para encontrar seus servidores.";
+"backup.discovery.open_settings" = "Abrir Ajustes";
+"backup.discovery.no_wifi" = "Sem conexão Wi-Fi ou Ethernet. Conecte-se ao Wi-Fi local para procurar servidores.";
+"backup.discovery.vpn_active" = "VPN ativa — o roteamento do túnel pode ocultar servidores na sua rede local.";
+"backup.discovery.verified" = "Verificado";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP provável";
+"backup.discovery.untrusted_cert" = "Certificado não confiável";
+"backup.discovery.cert_mismatch" = "Certificado alterado";
+"backup.discovery.unverified_port" = "Porta aberta";
+"backup.discovery.show_all_ports" = "Mostrar todos (portas não verificadas: %d)";
+"webdav.certificate_pinned_title" = "Aviso de segurança WebDAV";
+"webdav.certificate_pinned_message" = "Novo certificado TLS autoassinado confiado (TOFU). Impressão digital SHA-256: %@";

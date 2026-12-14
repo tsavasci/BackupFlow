@@ -453,11 +453,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "掃描區域網路";
 "backup.discovery.title" = "探索伺服器";
-"backup.discovery.local_devices" = "區域網路 (Bonjour)";
+"backup.discovery.local_devices" = "區域網路伺服器";
 "backup.discovery.saved_profiles" = "已儲存的伺服器設定檔";
 "backup.discovery.searching" = "正在區域網路中搜尋 NAS 裝置…";
-"backup.discovery.footer" = "需要區域網路權限，並在 NAS 或 Mac 上啟用 Bonjour/mDNS。";
-
+"backup.discovery.footer" = "透過 Bonjour 與 /24 區域網路主動探測探索並驗證 FTP、SFTP 與 WebDAV 伺服器。";
 /* Restore & Archive Recovery */
 "restore.action" = "還原";
 "restore.title" = "還原檔案";
@@ -614,3 +613,19 @@
 "sr.kind.photo" = "照片";
 "sr.kind.video" = "影片";
 "sr.kind.other" = "其他";
+
+"backup.discovery.scanning_progress" = "正在掃描 %d%%";
+"backup.discovery.empty" = "未在此網路上找到已驗證的 FTP、SFTP 或 WebDAV 伺服器。";
+"backup.discovery.permission_denied" = "區域網路權限已關閉。請在「設定」中允許區域網路權限以探索家用伺服器。";
+"backup.discovery.open_settings" = "打開設定";
+"backup.discovery.no_wifi" = "未連接 Wi-Fi 或乙太網路。請連接區域網路 Wi-Fi 後再掃描伺服器。";
+"backup.discovery.vpn_active" = "VPN 已啟用 — 隧道路由可能會隱藏區域網路中的部分伺服器。";
+"backup.discovery.verified" = "已驗證";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "可能支援 SSH/SFTP";
+"backup.discovery.untrusted_cert" = "不受信任的憑證";
+"backup.discovery.cert_mismatch" = "憑證已變更";
+"backup.discovery.unverified_port" = "開放連接埠";
+"backup.discovery.show_all_ports" = "顯示全部（未驗證連接埠：%d）";
+"webdav.certificate_pinned_title" = "WebDAV 安全提示";
+"webdav.certificate_pinned_message" = "已信任新的自簽名 TLS 憑證 (TOFU)。SHA-256 指紋：%@";

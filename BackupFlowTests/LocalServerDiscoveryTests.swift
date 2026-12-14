@@ -415,4 +415,74 @@ final class LocalServerDiscoveryTests: XCTestCase {
         XCTAssertEqual(service.hiddenUnverifiedHostCount, 1)
         XCTAssertEqual(service.visibleHosts(includeUnverified: true).count, 2)
     }
+
+    @MainActor
+    func testBackupFormModelAppliesDiscoveredEndpointWithWebDAVSubpath() {
+        let form = BackupFormModel()
+
+        // Nextcloud subpath WebDAV
+        let nextcloud = DiscoveredEndpoint(
+            id: "nc",
+            target: .webdav,
+            host: "192.168.1.120",
+            port: 8080,
+            usesHTTPS: false,
+            webdavPath: "/remote.php/webdav",
+            confidence: .probeVerified,
+            isProbableSFTP: false,
+            tlsStatus: .notApplicable,
+            bonjourServiceType: nil
+        )
+        form.applyDiscoveredEndpoint(nextcloud)
+        XCTAssertEqual(form.selectedTarget, .webdav)
+        XCTAssertEqual(form.webdavURL, "http://192.168.1.120/remote.php/webdav")
+        XCTAssertEqual(form.webdavPort, "8080")
+        XCTAssertEqual(form.server.host, "http://192.168.1.120/remote.php/webdav")
+        XCTAssertEqual(form.server.port, 8080)
+
+        // Root HTTPS WebDAV on port 5006
+        let rootDAV = DiscoveredEndpoint(
+            id: "syn",
+            target: .webdav,
+            host: "192.168.1.50",
+            port: 5006,
+            usesHTTPS: true,
+            webdavPath: "/",
+            confidence: .probeVerified,
+            isProbableSFTP: false,
+            tlsStatus: .untrustedSelfSigned,
+            bonjourServiceType: nil
+        )
+        form.applyDiscoveredEndpoint(rootDAV)
+        XCTAssertEqual(form.webdavURL, "https://192.168.1.50")
+        XCTAssertEqual(form.webdavPort, "5006")
+
+        // FTP & SFTP
+        let ftpEndpoint = DiscoveredEndpoint(
+            id: "ftp",
+            target: .ftp,
+            host: "192.168.1.20",
+            port: 21,
+            usesHTTPS: false,
+            confidence: .probeVerified
+        )
+        form.applyDiscoveredEndpoint(ftpEndpoint)
+        XCTAssertEqual(form.selectedTarget, .ftp)
+        XCTAssertEqual(form.ftpHost, "192.168.1.20")
+        XCTAssertEqual(form.ftpPort, "21")
+
+        let sftpEndpoint = DiscoveredEndpoint(
+            id: "sftp",
+            target: .sftp,
+            host: "192.168.1.50",
+            port: 2222,
+            usesHTTPS: false,
+            confidence: .bonjour,
+            isProbableSFTP: true
+        )
+        form.applyDiscoveredEndpoint(sftpEndpoint)
+        XCTAssertEqual(form.selectedTarget, .sftp)
+        XCTAssertEqual(form.sftpHost, "192.168.1.50")
+        XCTAssertEqual(form.sftpPort, "2222")
+    }
 }

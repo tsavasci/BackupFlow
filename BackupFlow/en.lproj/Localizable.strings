@@ -451,11 +451,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Scan Local Network";
 "backup.discovery.title" = "Discover Servers";
-"backup.discovery.local_devices" = "Local Network (Bonjour)";
+"backup.discovery.local_devices" = "Local Network Servers";
 "backup.discovery.saved_profiles" = "Saved Server Profiles";
 "backup.discovery.searching" = "Scanning local network for NAS devices…";
-"backup.discovery.footer" = "Requires Local Network permission and Bonjour/mDNS enabled on your NAS or Mac.";
-
+"backup.discovery.footer" = "Discovers FTP, SFTP, and WebDAV servers via Bonjour and active /24 local network verification.";
 /* Restore & Archive Recovery */
 "restore.action" = "Restore";
 "restore.title" = "Restore Files";
@@ -612,3 +611,19 @@
 "sr.kind.photo" = "Photo";
 "sr.kind.video" = "Video";
 "sr.kind.other" = "Other";
+
+"backup.discovery.scanning_progress" = "Scanning %d%%";
+"backup.discovery.empty" = "No verified FTP, SFTP, or WebDAV servers found on this network.";
+"backup.discovery.permission_denied" = "Local Network access is turned off. Allow Local Network access in Settings to discover your home servers.";
+"backup.discovery.open_settings" = "Open Settings";
+"backup.discovery.no_wifi" = "Not connected to Wi-Fi or Ethernet. Connect to your local Wi-Fi network to scan for servers.";
+"backup.discovery.vpn_active" = "VPN is active — tunnel routing may hide some servers on your local Wi-Fi.";
+"backup.discovery.verified" = "Verified";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP probable";
+"backup.discovery.untrusted_cert" = "Untrusted Certificate";
+"backup.discovery.cert_mismatch" = "Certificate Changed";
+"backup.discovery.unverified_port" = "Open Port";
+"backup.discovery.show_all_ports" = "Show all (unverified open ports: %d)";
+"webdav.certificate_pinned_title" = "WebDAV Security Notice";
+"webdav.certificate_pinned_message" = "New self-signed TLS certificate trusted (TOFU). SHA-256 fingerprint: %@";

@@ -455,11 +455,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Сканировать локальную сеть";
 "backup.discovery.title" = "Поиск серверов";
-"backup.discovery.local_devices" = "Локальная сеть (Bonjour)";
+"backup.discovery.local_devices" = "Серверы в локальной сети";
 "backup.discovery.saved_profiles" = "Сохранённые профили серверов";
 "backup.discovery.searching" = "Поиск NAS-устройств в локальной сети…";
-"backup.discovery.footer" = "Требуется разрешение локальной сети и включённый Bonjour/mDNS на NAS или Mac.";
-
+"backup.discovery.footer" = "Обнаруживает серверы FTP, SFTP и WebDAV через Bonjour и активную проверку подсети /24.";
 /* Restore & Archive Recovery */
 "restore.action" = "Восстановить";
 "restore.title" = "Восстановление файлов";
@@ -616,3 +615,19 @@
 "sr.kind.photo" = "Фото";
 "sr.kind.video" = "Видео";
 "sr.kind.other" = "Другое";
+
+"backup.discovery.scanning_progress" = "Сканирование %d%%";
+"backup.discovery.empty" = "Проверенные серверы FTP, SFTP или WebDAV в этой сети не найдены.";
+"backup.discovery.permission_denied" = "Доступ к локальной сети отключён. Разрешите доступ в Настройках для поиска домашних серверов.";
+"backup.discovery.open_settings" = "Открыть Настройки";
+"backup.discovery.no_wifi" = "Нет подключения к Wi-Fi или Ethernet. Подключитесь к локальной сети Wi-Fi.";
+"backup.discovery.vpn_active" = "VPN активен — туннель может скрывать локальные серверы в сети Wi-Fi.";
+"backup.discovery.verified" = "Проверено";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "Вероятно SSH/SFTP";
+"backup.discovery.untrusted_cert" = "Недоверенный сертификат";
+"backup.discovery.cert_mismatch" = "Сертификат изменён";
+"backup.discovery.unverified_port" = "Открытый порт";
+"backup.discovery.show_all_ports" = "Показать все (непроверенные порты: %d)";
+"webdav.certificate_pinned_title" = "Предупреждение безопасности WebDAV";
+"webdav.certificate_pinned_message" = "Новый самоподписанный сертификат TLS принят (TOFU). Отпечаток SHA-256: %@";

@@ -453,11 +453,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "扫描局域网";
 "backup.discovery.title" = "发现服务器";
-"backup.discovery.local_devices" = "局域网 (Bonjour)";
+"backup.discovery.local_devices" = "局域网服务器";
 "backup.discovery.saved_profiles" = "已保存的服务器配置文件";
 "backup.discovery.searching" = "正在局域网中搜索 NAS 设备…";
-"backup.discovery.footer" = "需要本地网络权限，并在 NAS 或 Mac 上启用 Bonjour/mDNS。";
-
+"backup.discovery.footer" = "通过 Bonjour 与 /24 局域网主动探测发现并验证 FTP、SFTP 和 WebDAV 服务器。";
 /* Restore & Archive Recovery */
 "restore.action" = "恢复";
 "restore.title" = "恢复文件";
@@ -614,3 +613,19 @@
 "sr.kind.photo" = "照片";
 "sr.kind.video" = "视频";
 "sr.kind.other" = "其他";
+
+"backup.discovery.scanning_progress" = "正在扫描 %d%%";
+"backup.discovery.empty" = "未在此网络上发现已验证的 FTP、SFTP 或 WebDAV 服务器。";
+"backup.discovery.permission_denied" = "本地网络权限已关闭。请在“设置”中开启本地网络权限以发现家庭服务器。";
+"backup.discovery.open_settings" = "打开设置";
+"backup.discovery.no_wifi" = "未连接 Wi-Fi 或以太网。请连接局域网 Wi-Fi 后再扫描服务器。";
+"backup.discovery.vpn_active" = "VPN 已启用 — 隧道路由可能会隐藏局域网中的部分服务器。";
+"backup.discovery.verified" = "已验证";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "可能支持 SSH/SFTP";
+"backup.discovery.untrusted_cert" = "不受信任的证书";
+"backup.discovery.cert_mismatch" = "证书已变更";
+"backup.discovery.unverified_port" = "开放端口";
+"backup.discovery.show_all_ports" = "显示全部（未验证端口：%d）";
+"webdav.certificate_pinned_title" = "WebDAV 安全提示";
+"webdav.certificate_pinned_message" = "已信任新的自签名 TLS 证书 (TOFU)。SHA-256 指纹：%@";

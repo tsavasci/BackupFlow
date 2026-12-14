@@ -455,11 +455,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "ローカルネットワークをスキャン";
 "backup.discovery.title" = "サーバーを検出";
-"backup.discovery.local_devices" = "ローカルネットワーク (Bonjour)";
+"backup.discovery.local_devices" = "ローカルネットワーク上のサーバー";
 "backup.discovery.saved_profiles" = "保存済みサーバープロファイル";
 "backup.discovery.searching" = "ローカルネットワーク上の NAS デバイスを検索中…";
-"backup.discovery.footer" = "ローカルネットワーク権限と NAS または Mac での Bonjour/mDNS の有効化が必要です。";
-
+"backup.discovery.footer" = "Bonjour と /24 ローカルネットワーク検証により FTP、SFTP、WebDAV サーバーを検出します。";
 /* Restore & Archive Recovery */
 "restore.action" = "復元";
 "restore.title" = "ファイルを復元";
@@ -616,3 +615,19 @@
 "sr.kind.photo" = "写真";
 "sr.kind.video" = "ビデオ";
 "sr.kind.other" = "その他";
+
+"backup.discovery.scanning_progress" = "スキャン中 %d%%";
+"backup.discovery.empty" = "このネットワーク上に検証済みの FTP、SFTP、または WebDAV サーバーは見つかりませんでした。";
+"backup.discovery.permission_denied" = "ローカルネットワークのアクセスがオフです。「設定」で許可して自宅サーバーを検出してください。";
+"backup.discovery.open_settings" = "設定を開く";
+"backup.discovery.no_wifi" = "Wi-Fi または Ethernet に未接続です。ローカル Wi-Fi に接続してください。";
+"backup.discovery.vpn_active" = "VPN が有効です — トンネル経由のためローカルサーバーが表示されない場合があります。";
+"backup.discovery.verified" = "検証済み";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP の可能性";
+"backup.discovery.untrusted_cert" = "信頼されていない証明書";
+"backup.discovery.cert_mismatch" = "証明書が変更されました";
+"backup.discovery.unverified_port" = "開放ポート";
+"backup.discovery.show_all_ports" = "すべて表示（未検証ポート: %d）";
+"webdav.certificate_pinned_title" = "WebDAV セキュリティ通知";
+"webdav.certificate_pinned_message" = "新しい自己署名 TLS 証明書を信頼しました (TOFU)。SHA-256 フィンガープリント: %@";

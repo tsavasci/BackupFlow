@@ -454,11 +454,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Escanear red local";
 "backup.discovery.title" = "Descubrir servidores";
-"backup.discovery.local_devices" = "Red local (Bonjour)";
+"backup.discovery.local_devices" = "Servidores en la red local";
 "backup.discovery.saved_profiles" = "Perfiles de servidor guardados";
 "backup.discovery.searching" = "Buscando dispositivos NAS en la red local…";
-"backup.discovery.footer" = "Requiere permiso de red local y Bonjour/mDNS activado en tu NAS o Mac.";
-
+"backup.discovery.footer" = "Detecta servidores FTP, SFTP y WebDAV mediante Bonjour y verificación activa de la subred /24.";
 /* Restore & Archive Recovery */
 "restore.action" = "Restaurar";
 "restore.title" = "Restaurar archivos";
@@ -615,3 +614,19 @@
 "sr.kind.photo" = "Foto";
 "sr.kind.video" = "Vídeo";
 "sr.kind.other" = "Otro";
+
+"backup.discovery.scanning_progress" = "Escaneando %d%%";
+"backup.discovery.empty" = "No se encontraron servidores FTP, SFTP o WebDAV verificados en esta red.";
+"backup.discovery.permission_denied" = "El acceso a la red local está desactivado. Actívalo en Ajustes para descubrir tus servidores.";
+"backup.discovery.open_settings" = "Abrir Ajustes";
+"backup.discovery.no_wifi" = "Sin conexión Wi-Fi o Ethernet. Conéctate a tu red Wi-Fi local para buscar servidores.";
+"backup.discovery.vpn_active" = "VPN activa — el túnel puede ocultar algunos servidores de tu red Wi-Fi local.";
+"backup.discovery.verified" = "Verificado";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP probable";
+"backup.discovery.untrusted_cert" = "Certificado no confiable";
+"backup.discovery.cert_mismatch" = "Certificado modificado";
+"backup.discovery.unverified_port" = "Puerto abierto";
+"backup.discovery.show_all_ports" = "Mostrar todos (puertos sin verificar: %d)";
+"webdav.certificate_pinned_title" = "Aviso de seguridad WebDAV";
+"webdav.certificate_pinned_message" = "Nuevo certificado TLS autofirmado confiado (TOFU). Huella SHA-256: %@";

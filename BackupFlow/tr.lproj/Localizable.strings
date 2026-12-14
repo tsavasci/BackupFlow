@@ -434,11 +434,10 @@
 /* Bonjour Discovery & Server Profiles */
 "backup.scan_network" = "Yerel Ağı Tara";
 "backup.discovery.title" = "Sunucu Keşfi";
-"backup.discovery.local_devices" = "Yerel Ağ (Bonjour)";
+"backup.discovery.local_devices" = "Yerel Ağdaki Sunucular";
 "backup.discovery.saved_profiles" = "Kayıtlı Sunucu Profilleri";
 "backup.discovery.searching" = "Yerel ağdaki NAS cihazları taranıyor…";
-"backup.discovery.footer" = "Yerel Ağ izni ve NAS veya Mac cihazınızda Bonjour/mDNS açık olmalıdır.";
-
+"backup.discovery.footer" = "Bonjour ve aktif /24 yerel ağ doğrulamasıyla FTP, SFTP ve WebDAV sunucularını bulur.";
 /* Restore & Archive Recovery */
 "restore.action" = "Geri Yükle";
 "restore.title" = "Dosyaları Geri Yükle";
@@ -595,3 +594,19 @@
 "sr.kind.photo" = "Fotoğraf";
 "sr.kind.video" = "Video";
 "sr.kind.other" = "Diğer";
+
+"backup.discovery.scanning_progress" = "Taranıyor %%%d";
+"backup.discovery.empty" = "Bu ağda doğrulanmış bir FTP, SFTP veya WebDAV sunucusu bulunamadı.";
+"backup.discovery.permission_denied" = "Yerel Ağ erişimi kapalı. Evdeki sunucularınızı bulmak için Ayarlar'dan Yerel Ağ iznini açın.";
+"backup.discovery.open_settings" = "Ayarlar'a Git";
+"backup.discovery.no_wifi" = "Wi-Fi veya Ethernet'e bağlı değil. Sunucu taraması için yerel Wi-Fi ağınıza bağlanın.";
+"backup.discovery.vpn_active" = "VPN aktif — tünel yönlendirmesi yerel Wi-Fi ağınızdaki bazı sunucuları gizleyebilir.";
+"backup.discovery.verified" = "Doğrulandı";
+"backup.discovery.bonjour" = "Bonjour";
+"backup.discovery.probable_sftp" = "SSH/SFTP olası";
+"backup.discovery.untrusted_cert" = "Güvenilmeyen Sertifika";
+"backup.discovery.cert_mismatch" = "Sertifika Değişti";
+"backup.discovery.unverified_port" = "Açık Port";
+"backup.discovery.show_all_ports" = "Tümünü göster (sadece portu açık: %d)";
+"webdav.certificate_pinned_title" = "WebDAV Güvenlik Bildirimi";
+"webdav.certificate_pinned_message" = "Yeni self-signed TLS sertifikasına güvenildi (TOFU). SHA-256 parmak izi: %@";
