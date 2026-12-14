@@ -111,6 +111,7 @@ final class AppStoreScreenshots: XCTestCase {
             "ja": ["タスク", "履歴", "復元"],
             "ko": ["작업", "기록", "복원"],
             "zh": ["任务", "历史", "恢复"],
+            "zh-Hant": ["任務", "紀錄", "還原"],
         ]
         let label = titlesByLanguage[language]?[index] ?? ""
         let button = app.buttons[label].firstMatch

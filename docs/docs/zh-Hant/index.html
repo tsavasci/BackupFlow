@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant" dir="ltr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>BackupFlow 說明與文件</title>
+        <meta name="description" content="iOS 版 BackupFlow 完整指南：備份控制中心、FTP/SFTP/WebDAV 設定、SSH 私鑰驗證、照片圖庫與檔案備份、排程、刪除策略、智慧還原及常見問題解答。" />
+        <meta name="theme-color" content="#3B82F6" />
+        <meta name="apple-itunes-app" content="app-id=6753620051" />
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content="BackupFlow 說明與文件" />
+        <meta property="og:description" content="iOS 版 BackupFlow 完整指南：備份控制中心、FTP/SFTP/WebDAV 設定、SSH 私鑰驗證、照片圖庫與檔案備份、排程、刪除策略、智慧還原及常見問題解答。" />
+        <meta property="og:url" content="https://tsavasci.github.io/BackupFlow/docs/zh-Hant/" />
+        <meta property="og:image" content="https://tsavasci.github.io/BackupFlow/assets/og-image.jpg" />
+        <link rel="canonical" href="https://tsavasci.github.io/BackupFlow/docs/zh-Hant/" />
+        <link rel="alternate" hreflang="en" href="https://tsavasci.github.io/BackupFlow/docs/en/" />
+        <link rel="alternate" hreflang="tr" href="https://tsavasci.github.io/BackupFlow/docs/tr/" />
+        <link rel="alternate" hreflang="de" href="https://tsavasci.github.io/BackupFlow/docs/de/" />
+        <link rel="alternate" hreflang="fr" href="https://tsavasci.github.io/BackupFlow/docs/fr/" />
+        <link rel="alternate" hreflang="es" href="https://tsavasci.github.io/BackupFlow/docs/es/" />
+        <link rel="alternate" hreflang="ru" href="https://tsavasci.github.io/BackupFlow/docs/ru/" />
+        <link rel="alternate" hreflang="ar" href="https://tsavasci.github.io/BackupFlow/docs/ar/" />
+        <link rel="alternate" hreflang="zh" href="https://tsavasci.github.io/BackupFlow/docs/zh/" />
+        <link rel="alternate" hreflang="zh-Hant" href="https://tsavasci.github.io/BackupFlow/docs/zh-Hant/" />
+        <link rel="alternate" hreflang="ko" href="https://tsavasci.github.io/BackupFlow/docs/ko/" />
+        <link rel="alternate" hreflang="ja" href="https://tsavasci.github.io/BackupFlow/docs/ja/" />
+        <link rel="alternate" hreflang="pt" href="https://tsavasci.github.io/BackupFlow/docs/pt/" />
+        <link rel="alternate" hreflang="hi" href="https://tsavasci.github.io/BackupFlow/docs/hi/" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="../../styles.css" />
+        <link rel="stylesheet" href="../docs.css" />
+        <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+    </head>
+    <body class="docs-body">
+        <a href="#docs-content" class="skip-link">跳至主要內容</a>
+        <nav class="navbar">
+            <div class="nav-container">
+                <a class="nav-logo" href="../../index.html">
+                    <span class="logo-icon">
+                        <img src="../../web_logo.png" alt="" class="logo-image" />
+                    </span>
+                    <span class="logo-text">BackupFlow</span>
+                </a>
+                <div class="nav-menu" id="nav-menu">
+                    <a class="nav-link" href="../../index.html#features">功能</a>
+                    <a class="nav-link" href="../../index.html#pricing">價格</a>
+                    <a class="nav-link" href="../../index.html#support">支援</a>
+                    <div class="lang-switcher" id="lang-switcher">
+                        <button
+                            type="button"
+                            class="lang-toggle"
+                            id="lang-toggle"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="lang-menu"
+                        >
+                            <span class="lang-flag">🇹🇼</span>
+                            <span class="lang-code">ZH-HANT</span>
+                            <svg class="lang-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 9l6 6 6-6" />
+                            </svg>
+                        </button>
+                        <ul class="lang-menu" id="lang-menu" role="listbox" aria-label="語言">
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../en/" hreflang="en" lang="en" data-lang-code="en"><span class="lang-flag">🇬🇧</span><span class="lang-name">English</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../tr/" hreflang="tr" lang="tr" data-lang-code="tr"><span class="lang-flag">🇹🇷</span><span class="lang-name">Türkçe</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../de/" hreflang="de" lang="de" data-lang-code="de"><span class="lang-flag">🇩🇪</span><span class="lang-name">Deutsch</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../fr/" hreflang="fr" lang="fr" data-lang-code="fr"><span class="lang-flag">🇫🇷</span><span class="lang-name">Français</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../es/" hreflang="es" lang="es" data-lang-code="es"><span class="lang-flag">🇪🇸</span><span class="lang-name">Español</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../ru/" hreflang="ru" lang="ru" data-lang-code="ru"><span class="lang-flag">🇷🇺</span><span class="lang-name">Русский</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../ar/" hreflang="ar" lang="ar" data-lang-code="ar"><span class="lang-flag">🇸🇦</span><span class="lang-name">العربية</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../zh/" hreflang="zh" lang="zh" data-lang-code="zh"><span class="lang-flag">🇨🇳</span><span class="lang-name">简体中文</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option active" aria-selected="true" href="../zh-Hant/" hreflang="zh-Hant" lang="zh-Hant" data-lang-code="zh-Hant"><span class="lang-flag">🇹🇼</span><span class="lang-name">繁體中文</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../ko/" hreflang="ko" lang="ko" data-lang-code="ko"><span class="lang-flag">🇰🇷</span><span class="lang-name">한국어</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../ja/" hreflang="ja" lang="ja" data-lang-code="ja"><span class="lang-flag">🇯🇵</span><span class="lang-name">日本語</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../pt/" hreflang="pt" lang="pt" data-lang-code="pt"><span class="lang-flag">🇵🇹</span><span class="lang-name">Português</span></a></li>
+                            <li role="presentation"><a role="option" class="lang-option" aria-selected="false" href="../hi/" hreflang="hi" lang="hi" data-lang-code="hi"><span class="lang-flag">🇮🇳</span><span class="lang-name">हिन्दी</span></a></li>
+                        </ul>
+                    </div>
+                    <a class="nav-link download-btn" href="https://apps.apple.com/app/backupflow/id6753620051" target="_blank" rel="noopener noreferrer">下載</a>
+                </div>
+                <button
+                    type="button"
+                    class="nav-toggle"
+                    aria-label="切換導覽選單"
+                    aria-controls="nav-menu"
+                    aria-expanded="false"
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </nav>
+
+        <main id="docs-content" class="docs-page">
+            <div class="container">
+                <header class="docs-hero">
+                    <h1>BackupFlow 說明</h1>
+                    <p class="docs-lead">BackupFlow 可透過 FTP、SFTP 或 WebDAV 將 iPhone 上的相片、影片與檔案直接備份至您自己的伺服器（NAS、家用伺服器或私有雲）。免訂閱，也不經過任何第三方雲端。</p>
+                </header>
+
+                <div class="docs-layout">
+                    <aside class="docs-toc" aria-labelledby="docs-toc-title">
+                        <p class="docs-toc-title" id="docs-toc-title">本頁內容</p>
+                        <ol>
+                        <li><a href="#what-you-need">1. 準備工作</a></li>
+                        <li><a href="#backup-hub">2. 備份控制中心概覽</a></li>
+                        <li><a href="#first-backup">3. 建立新備份</a></li>
+                        <li><a href="#task-details">4. 任務管理、編輯與智慧還原</a></li>
+                        <li><a href="#automatic-backups">5. 排程與執行條件</a></li>
+                        <li><a href="#deleted-files">6. 刪除策略、檢查碼與 iCloud</a></li>
+                        <li><a href="#background">7. 背景備份</a></li>
+                        <li><a href="#history">8. 備份紀錄</a></li>
+                        <li><a href="#settings">9. App 設定</a></li>
+                        <li><a href="#troubleshooting">10. 常見問題排除</a></li>
+                        <li><a href="#privacy">11. 隱私與安全</a></li>
+                        <li><a href="#help">12. 需要協助？</a></li>
+                        </ol>
+                    </aside>
+
+                    <article class="docs-content">
+                    <section id="what-you-need" class="docs-section">
+                        <h2>1. 準備工作</h2>
+                        <ul>
+                        <li><b>相容的伺服器</b>：任何支援 <b>FTP</b>、<b>SFTP (SSH)</b> 或 <b>WebDAV (HTTP/HTTPS)</b> 的 NAS（Synology 群暉、QNAP 威聯通、TrueNAS、Unraid）、家用伺服器或私有雲（Nextcloud、ownCloud、WebDAV 空間）。</li>
+                        <li><b>連線資訊</b>：伺服器位址（IP、網域或完整 WebDAV URL）、連接埠（預設：FTP <b>21</b>、SFTP <b>22</b>、WebDAV <b>443</b>/<b>80</b>），以及<b>使用者名稱</b>與<b>密碼</b>或 <b>SSH 私鑰</b>（OpenSSH / PKCS#8 — Ed25519、RSA、ECDSA；FTP 亦支援<b>匿名登入</b>）。</li>
+                        <li><b>iOS 權限</b>：照片圖庫的<b>完整存取權限</b>、家用區網所需的<b>區域網路</b>權限，以及<b>通知</b>權限。</li>
+                        </ul>
+                    </section>
+
+                    <section id="backup-hub" class="docs-section">
+                        <h2>2. 備份控制中心概覽</h2>
+                        <p>開啟 BackupFlow 後，<b>備份</b>分頁會以簡潔的原生介面即時顯示您的備份狀態：</p>
+                        <ul>
+                        <li><b>狀態摘要</b>：單行呈現上次同步時間、下次排程時間與錯誤數量。</li>
+                        <li><b>14 天傳輸圖表</b>：以長條圖呈現過去 14 天每日傳輸的資料量（MB / GB）。</li>
+                        <li><b>任務清單</b>：依協定色彩（<b>WebDAV</b>、<b>SFTP</b>、<b>FTP</b>）顯示所有已儲存任務；支援向左滑動或長按快速<b>執行</b>、<b>編輯</b>、<b>暫停排程</b>或<b>刪除</b>。</li>
+                        <li><b>3 分頁導覽與設定</b>：底部導覽列可快速切換<b>任務</b>、<b>紀錄</b>與<b>還原</b>；左上角<b>齒輪圖示 (⚙️)</b> 可開啟<b>設定</b>，右上角 <b>+</b> 可建立新任務。</li>
+                        </ul>
+                        <div class="docs-screens">
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/1.jpg" width="300" height="649" loading="lazy" decoding="async" alt="2. 備份控制中心概覽" /></figure>
+                        </div>
+                    </section>
+
+                    <section id="first-backup" class="docs-section">
+                        <h2>3. 建立新備份</h2>
+                        <p>點選右上角的 <b>+</b> 按鈕開啟<b>新增備份</b>表單：</p>
+                        <ol>
+                        <li><b>來源</b>：選擇<b>照片圖庫</b>（僅照片、僅影片或照片與影片），或點選<b>選擇資料夾</b>從 iOS「檔案」App 中挑選任意資料夾。</li>
+                        <li><b>目標類型</b>：選擇 <b>FTP</b>、<b>SFTP</b> 或 <b>WebDAV</b>。輸入伺服器位址、連接埠、<b>使用者名稱</b>、<b>密碼</b>（或 SFTP <b>SSH 私鑰</b>）與遠端路徑（例如 <code>/remote.php/dav/files/</code>）。點選<b>測試連線</b>確認無誤後，可透過<b>瀏覽遠端資料夾</b>直接挑選目標路徑。</li>
+                        <li><b>排程</b>：選擇<b>手動</b>、<b>每日</b>、<b>每週</b>、<b>每月</b>或<b>間隔</b>，並指定執行時間。</li>
+                        <li><b>備份行為</b>：設定<b>刪除策略</b>、<b>檢查碼驗證</b>與執行條件，最後點選<b>儲存</b>。</li>
+                        </ol>
+                        <p>首次完整備份完成後，BackupFlow 僅會傳輸<b>新增或修改過的檔案</b>，後續增量備份速度極快。</p>
+                        <div class="docs-screens docs-screens-pair">
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/6.jpg" width="300" height="649" loading="lazy" decoding="async" alt="3. 建立新備份" /></figure>
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/9.jpg" width="300" height="649" loading="lazy" decoding="async" alt="3. 建立新備份" /></figure>
+                        </div>
+                    </section>
+
+                    <section id="task-details" class="docs-section">
+                        <h2>4. 任務管理、編輯與智慧還原</h2>
+                        <p>點選任務清單中的任一項目即可開啟詳情，或向左滑動／長按直接編輯任務設定：</p>
+                        <ul>
+                        <li><b>快速編輯</b>：隨時修改伺服器位址、遠端路徑、排程、SSH 金鑰或刪除策略。</li>
+                        <li><b>智慧還原與差異比對</b>：切換至<b>還原</b>分頁，選擇已儲存伺服器以比對遠端與本機檔案，並依日期範圍一鍵復原遺失的相片或檔案。</li>
+                        <li><b>遠端伺服器瀏覽器</b>：直接瀏覽伺服器上的資料夾，將選取的相片、影片或文件下載至「照片」或「檔案」App。</li>
+                        </ul>
+                        <div class="docs-screens">
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/5.jpg" width="300" height="649" loading="lazy" decoding="async" alt="4. 任務管理、編輯與智慧還原" /></figure>
+                        </div>
+                    </section>
+
+                    <section id="automatic-backups" class="docs-section">
+                        <h2>5. 排程與執行條件</h2>
+                        <p>在<b>排程</b>中可選擇五種模式：<b>手動</b>、<b>每日</b>、<b>每週</b>、<b>每月</b>或<b>間隔</b>。</p>
+                        <p>在<b>備份行為</b>中可設定自動備份的保護條件：</p>
+                        <ul>
+                        <li><b>需要 Wi-Fi</b>：絕不消耗行動數據流量。</li>
+                        <li><b>需要外接電源</b>：僅在 iPhone 充電時執行。</li>
+                        <li><b>允許的時間視窗</b>：僅在指定時段（例如夜間）執行自動備份。</li>
+                        <li><b>最低電池電量</b>（位於<b>設定 › 電池設定</b>）：電量低於門檻時自動略過備份。</li>
+                        </ul>
+                    </section>
+
+                    <section id="deleted-files" class="docs-section">
+                        <h2>6. 刪除策略、檢查碼與 iCloud</h2>
+                        <p>在<b>備份行為</b>中，您可決定本機刪除檔案後伺服器端的處理方式與完整性驗證：</p>
+                        <dl>
+                        <dt>刪除策略 › 僅新增</dt>
+                        <dd>永不刪除伺服器上的任何檔案。若您打算備份後清除 iPhone 相片以釋放空間，<b>強烈建議使用此預設模式</b>。</dd>
+                        <dt>刪除策略 › 鏡像</dt>
+                        <dd>讓伺服器資料夾與 iPhone 來源保持同步一致（內建嚴格的照片權限安全檢查，防止誤刪）。</dd>
+                        <dt>刪除策略 › 封存刪除</dt>
+                        <dd>不永久刪除檔案；在 iPhone 移除的項目會移動至伺服器上含日期標記的 <b>.backupflow_archive</b> 資料夾。</dd>
+                        <dt>檢查碼 (SHA-256 Checksum)</dt>
+                        <dd>開啟後會於上傳完成時逐位元驗證檔案完整性（預設<b>關閉</b>以維持最高傳輸速度）。</dd>
+                        </dl>
+                        <p class="note"><b>iCloud 照片提示：</b>若您開啟了「最佳化 iPhone 儲存空間」，請啟用<b>需要時下載 iCloud 項目</b>，以便自動下載並備份僅存於 iCloud 的原片。</p>
+                    </section>
+
+                    <section id="background" class="docs-section">
+                        <h2>7. 背景備份</h2>
+                        <p>BackupFlow 針對 <b>WebDAV</b> 使用 iOS 背景 <code>URLSession</code> 搭配 <b>BGTaskScheduler</b>，可在鎖定畫面下持續完成背景上傳；<b>FTP 與 SFTP</b> 則會於排程時間發送提醒通知以快速啟動傳輸。</p>
+                        <p>若系統因省電暫停傳輸，重新開啟 BackupFlow 即可自動續傳並秒速略過已完成檔案。首次進行大容量備份時，建議連接 Wi-Fi 與電源。</p>
+                    </section>
+
+                    <section id="history" class="docs-section">
+                        <h2>8. 備份紀錄</h2>
+                        <p>切換至底部導覽列的<b>紀錄</b>分頁即可檢視完整執行日誌：</p>
+                        <ul>
+                        <li><b>總覽統計</b>：頂部顯示已完成次數、失敗次數與累計傳輸容量，並支援依 FTP / SFTP / WebDAV 篩選。</li>
+                        <li><b>詳細資訊</b>：每筆紀錄包含任務名稱、日期時間、檔案數、傳輸容量與耗時；點選右上角垃圾桶圖示可清空紀錄。</li>
+                        </ul>
+                        <div class="docs-screens">
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/3.jpg" width="300" height="649" loading="lazy" decoding="async" alt="8. 備份紀錄" /></figure>
+                        </div>
+                    </section>
+
+                    <section id="settings" class="docs-section">
+                        <h2>9. App 設定</h2>
+                        <p>點選左上角的<b>齒輪圖示 (⚙️)</b> 開啟<b>設定</b>：</p>
+                        <ul>
+                        <li><b>紀錄保留期（天）</b>：自訂備份紀錄於裝置上保留的天數（例如 <b>30 天</b>）。</li>
+                        <li><b>需要外接電源</b>與<b>電池設定</b>：全域充電條件與最低電量門檻。</li>
+                        <li><b>語言</b>：於 App 內隨時切換 13 種完整在地化語言（包含繁體中文）。</li>
+                        <li><b>關於與支援</b>：檢視版本、重新瀏覽<b>新功能與使用指南</b>、評分、聯絡支援或匯出脫敏診斷日誌。</li>
+                        <li><b>重設所有資料</b>：清除此裝置上的所有任務、紀錄與鑰匙圈憑證；伺服器檔案不受影響。</li>
+                        </ul>
+                        <div class="docs-screens">
+                            <figure class="docs-screen-card"><img src="../../assets/screens/zh-Hant/10.jpg" width="300" height="649" loading="lazy" decoding="async" alt="9. App 設定" /></figure>
+                        </div>
+                    </section>
+
+                    <section id="troubleshooting" class="docs-section">
+                        <h2>10. 常見問題排除</h2>
+                        <dl>
+                        <dt>無法連線到伺服器。</dt>
+                        <dd>請確認伺服器位址、連接埠（FTP 21、SFTP 22、WebDAV 443/80）與帳號憑證。家用區網伺服器請確認 iPhone 與 NAS 位於同一 Wi-Fi，並已開啟 <b>iPhone 設定 › 隱私權與安全性 › 區域網路 › BackupFlow</b>。</dd>
+                        <dt>SSH 私鑰驗證失敗。</dt>
+                        <dd>BackupFlow 支援 Ed25519、RSA 與 ECDSA (P-256/P-384/P-521) 的 OpenSSH、PKCS#8、PKCS#1 與 SEC1 私鑰。請確認貼上完整 PEM 內容；若金鑰有密碼保護，請輸入正確的通行碼。</dd>
+                        <dt>部分照片未備份。</dt>
+                        <dd>請確認已授予照片「完整存取」權限，並開啟<b>需要時下載 iCloud 項目</b>。</dd>
+                        <dt>出現 SFTP 或 SSL 安全警告。</dt>
+                        <dd>代表伺服器的主機金鑰或 SSL 憑證指紋已變更。若您剛重裝系統或更新憑證屬正常現象，否則請先向管理員確認。</dd>
+                        </dl>
+                    </section>
+
+                    <section id="privacy" class="docs-section">
+                        <h2>11. 隱私與安全</h2>
+                        <p>您的檔案直接從 iPhone 傳送至您自己的伺服器。BackupFlow 沒有雲端伺服器，從不檢視您的檔案，也不收集任何個人資料或分析統計。憑證加密儲存於 <b>iOS 鑰匙圈 (Keychain)</b>。詳情請參閱完整<a href="../../privacy-policy.html">隱私權政策</a>。</p>
+                    </section>
+
+                    <section id="help" class="docs-section">
+                        <h2>12. 需要協助？</h2>
+                        <p>請於 App 內前往<b>設定 › 聯絡支援</b>（或寄信至 <a href="mailto:tamersavasci@icloud.com">tamersavasci@icloud.com</a>），郵件會自動附上 App 版本與裝置型號。</p>
+                    </section>
+                    </article>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="container">
+                <div class="footer-content">
+                    <div class="footer-brand">
+                        <div class="footer-logo">
+                            <div class="logo-icon">
+                                <img src="../../web_logo.png" alt="" class="logo-image" />
+                            </div>
+                            <span class="logo-text">BackupFlow</span>
+                        </div>
+                        <p class="footer-description">本機優先的 iOS 相片與檔案備份工具，直連您的 NAS 或家用伺服器。</p>
+                    </div>
+                    <div class="footer-links">
+                        <div class="footer-column">
+                            <h4>支援</h4>
+                            <a href="./">說明文件</a>
+                            <a href="../../privacy-policy.html?lang=zh-Hant">隱私權政策</a>
+                            <a href="mailto:tamersavasci@icloud.com">聯絡我們</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    <p>&copy; 2026 BackupFlow. 保留所有權利。</p>
+                </div>
+            </div>
+        </footer>
+
+        <script src="../docs.js"></script>
+    </body>
+</html>

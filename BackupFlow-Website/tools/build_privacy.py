@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build privacy-translations.js and privacy-policy.html for all 12 languages."""
+"""Build privacy-translations.js and privacy-policy.html for all 13 languages."""
 
 import html
 import json
@@ -21,7 +21,7 @@ def indent(block, spaces):
 
 def build_privacy_js():
     js_content = (
-        "/* Localized Privacy Policy content for all 12 supported languages. */\n"
+        "/* Localized Privacy Policy content for all 13 supported languages. */\n"
         "window.BF_PRIVACY = "
         + json.dumps(PRIVACY_DATA, ensure_ascii=False, indent=2)
         + ";\n"

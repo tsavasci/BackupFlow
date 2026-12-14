@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the localized Help pages in docs/ for all 12 supported languages.
+"""Build the localized Help pages in docs/ for all 13 supported languages.
 
 Usage:
     python3 tools/build_docs.py
@@ -265,7 +265,20 @@ def render_index(languages):
                 }}
                 langs = langs.concat(navigator.languages || [navigator.language || "en"]);
                 for (var i = 0; i < langs.length; i++) {{
-                    var code = (langs[i] || "").toLowerCase().split("-")[0];
+                    var raw = (langs[i] || "").trim().replace(/_/g, "-").toLowerCase();
+                    if (!raw) continue;
+                    var exact = supported.find(function (c) {{ return c.toLowerCase() === raw; }});
+                    if (exact) {{
+                        location.replace(exact + "/");
+                        return;
+                    }}
+                    if (raw.indexOf("zh-hant") === 0 || raw.indexOf("zh-tw") === 0 || raw.indexOf("zh-hk") === 0 || raw.indexOf("zh-mo") === 0) {{
+                        if (supported.indexOf("zh-Hant") !== -1) {{
+                            location.replace("zh-Hant/");
+                            return;
+                        }}
+                    }}
+                    var code = raw.split("-")[0];
                     if (supported.indexOf(code) !== -1) {{
                         location.replace(code + "/");
                         return;

@@ -8,7 +8,7 @@
         <script>
             // Open the Help page in the language chosen on the main site, else the browser language.
             (function () {
-                var supported = ["en", "tr", "de", "fr", "es", "ru", "ar", "zh", "ko", "ja", "pt", "hi"];
+                var supported = ["en", "tr", "de", "fr", "es", "ru", "ar", "zh", "zh-Hant", "ko", "ja", "pt", "hi"];
                 var langs = [];
                 try {
                     langs.push(localStorage.getItem("bf_lang") || "");
@@ -17,7 +17,20 @@
                 }
                 langs = langs.concat(navigator.languages || [navigator.language || "en"]);
                 for (var i = 0; i < langs.length; i++) {
-                    var code = (langs[i] || "").toLowerCase().split("-")[0];
+                    var raw = (langs[i] || "").trim().replace(/_/g, "-").toLowerCase();
+                    if (!raw) continue;
+                    var exact = supported.find(function (c) { return c.toLowerCase() === raw; });
+                    if (exact) {
+                        location.replace(exact + "/");
+                        return;
+                    }
+                    if (raw.indexOf("zh-hant") === 0 || raw.indexOf("zh-tw") === 0 || raw.indexOf("zh-hk") === 0 || raw.indexOf("zh-mo") === 0) {
+                        if (supported.indexOf("zh-Hant") !== -1) {
+                            location.replace("zh-Hant/");
+                            return;
+                        }
+                    }
+                    var code = raw.split("-")[0];
                     if (supported.indexOf(code) !== -1) {
                         location.replace(code + "/");
                         return;
@@ -45,6 +58,7 @@
                 <li><a href="ru/" lang="ru" hreflang="ru"><span class="lang-flag">🇷🇺</span> Русский</a></li>
                 <li><a href="ar/" lang="ar" hreflang="ar"><span class="lang-flag">🇸🇦</span> العربية</a></li>
                 <li><a href="zh/" lang="zh" hreflang="zh"><span class="lang-flag">🇨🇳</span> 简体中文</a></li>
+                <li><a href="zh-Hant/" lang="zh-Hant" hreflang="zh-Hant"><span class="lang-flag">🇹🇼</span> 繁體中文</a></li>
                 <li><a href="ko/" lang="ko" hreflang="ko"><span class="lang-flag">🇰🇷</span> 한국어</a></li>
                 <li><a href="ja/" lang="ja" hreflang="ja"><span class="lang-flag">🇯🇵</span> 日本語</a></li>
                 <li><a href="pt/" lang="pt" hreflang="pt"><span class="lang-flag">🇵🇹</span> Português</a></li>

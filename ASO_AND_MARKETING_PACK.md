@@ -1,9 +1,10 @@
-# BackupFlow - App Store Optimization (ASO) & Pazarlama Paketi (12 Dil)
+# BackupFlow - App Store Optimization (ASO) & Pazarlama Paketi (13 Dil)
 
 - **Uygulama Adı:** BackupFlow
 - **App Store ID:** 6753620051
 - **Bundle ID:** `tamersavasci.BackupFlow`
-- **Sürüm:** 6.7 (Build 2)
+- **Sürüm:** 7.0 (Build 1)
+- **Desteklenen Diller (13):** English (`en-US`), Türkçe (`tr`), Deutsch (`de-DE`), Français (`fr-FR`), Español (`es-ES`), Português (`pt-BR`), Русский (`ru`), العربية (`ar-SA`), हिन्दी (`hi`), 日本語 (`ja`), 한국어 (`ko`), 简体中文 (`zh-Hans`), 繁體中文 (`zh-Hant`)
 - **Fiyatlandırma Modeli:** Tek Seferlik Satın Alım (Paid Upfront Lifetime - $2.99). Uygulama İçi Satın Alma (IAP) YOK, Abonelik YOK, Transfer Kotası YOK.
 
 ---
@@ -16,14 +17,14 @@
   `Auto Sync Photos, WebDAV, FTP`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (168 karakter):
-  `Clean new native UI & Smart Restore! Back up and recover iPhone photos & files directly with your NAS over SFTP, WebDAV, or FTP. One-time purchase — lifetime access.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (163 karakter):
+  `New in v7.0: OpenSSH & PKCS#8 SSH keys, one-swipe task editing & 13 languages! Back up & restore iPhone photos directly with your NAS. One-time purchase — no subs.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Clean Native Dark UI: 3-tab navigation (Tasks, History, Restore), 14-day MB transfer bar chart with Swift Charts, live progress with %, speed & ETA, and swipe/long-press actions.
-- Smart Restore & Diff Analysis: Compare your remote server backups with your device to instantly detect and restore missing photos or files with date-range filtering.
-- Direct Remote Server Browser: Browse FTP, SFTP, and WebDAV directories and download selected media straight into your Photos library or Files app.
-- Pure One-Time Purchase: Zero subscriptions, zero in-app purchases, and zero transfer quotas.
+- Expanded SSH Private Key Support (SFTP): Full compatibility with OpenSSH, PKCS#8, PKCS#1, and SEC1 keys across Ed25519, RSA, and ECDSA (P-256/P-384/P-521), automatic CRLF/PEM formatting cleanup, and clear passphrase diagnostics.
+- Quick Task Editing: Edit any saved backup task directly from the Tasks tab by swiping left or using the long-press menu.
+- Traditional Chinese (繁體中文) Support: BackupFlow is now natively localized in 13 languages.
+- Refreshed Welcome Tour & Background Reliability: Redesigned onboarding built around real native app previews, improved background WebDAV authentication & self-signed SSL support, and automatic recovery for interrupted jobs.
 ```
 - Description (Açıklama):
 ```text
@@ -37,7 +38,7 @@ No subscriptions, no in-app purchases, no hidden tiers, and no file transfer quo
 KEY FEATURES
 
 Clean Native Backup Hub
-Monitor your backup status at a glance with a single-line summary, a 14-day MB transfer bar chart, protocol-colored task rows with live % progress, and a 3-tab layout (Tasks, History, Restore).
+Monitor your backups at a glance with a single-line status summary, a 14-day MB transfer bar chart, protocol-colored task rows with live % progress, swipe/long-press task editing & controls, and a clean 3-tab layout (Tasks, History, Restore).
 
 Smart Restore & Diff Analysis
 Compare your NAS or remote server directly against your device library. Instantly spot missing, intact, or conflicting items, filter by date range, and recover deleted photos or files in one tap.
@@ -45,8 +46,8 @@ Compare your NAS or remote server directly against your device library. Instantl
 Direct Remote File Browser
 Browse folders on any FTP, SFTP, or WebDAV server and download selected photos, videos, or documents straight to your Photos Library or Files app.
 
-Multi-Protocol NAS & Server Support
-Connect effortlessly to Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP, Keenetic, and any standard SFTP (SSHv2), WebDAV, or FTP server with an interactive remote folder picker.
+Multi-Protocol NAS & SSH Key Support
+Connect effortlessly to Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP, Keenetic, and any standard SFTP (SSHv2), WebDAV, or FTP server. Authenticate SFTP with passwords or SSH private keys (OpenSSH & PKCS#8 — Ed25519, RSA, and ECDSA P-256/P-384/P-521) and pick destination folders interactively.
 
 Original Quality & Multi-GB 4K Video Support
 Back up photos and large multi-GB 4K videos directly from your Photo Library (including iCloud-stored assets) without compression or quality loss.
@@ -61,7 +62,7 @@ Safe Dry-Run Preview & Background Automation
 Simulate any backup task before transferring a single byte. Schedule daily, weekly, monthly, or interval backups limited to Wi-Fi, charging, or quiet hours—with seamless background WebDAV sessions.
 
 Local-First Security & Privacy
-Server credentials are encrypted inside the iOS Keychain. SFTP Host Key Pinning and WebDAV SSL Certificate Pinning (TOFU) protect your transfers against man-in-the-middle attacks. Zero analytics, zero trackers, and zero external cloud servers.
+Server credentials and SSH keys are encrypted inside the iOS Keychain. SFTP Host Key Pinning and WebDAV SSL Certificate Pinning (TOFU) protect your transfers against man-in-the-middle attacks. Zero analytics, zero trackers, and zero external cloud servers.
 ```
 
 ---
@@ -70,18 +71,18 @@ Server credentials are encrypted inside the iOS Keychain. SFTP Host Key Pinning 
 
 - App Name (30 karakter):
   `BackupFlow: NAS & SFTP Yedekle`
-- Subtitle (29 karakter):
+- Subtitle (28 karakter):
   `Fotoğraf, WebDAV & FTP Senk.`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (166 karakter):
-  `Sade yeni native arayüz ve Akıllı Geri Yükleme! Fotoğraf ve dosyalarınızı SFTP, WebDAV ve FTP ile NAS sunucunuza yedekleyin ve kurtarın. Tek seferlik ödeme.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (157 karakter):
+  `v7.0 yayında: OpenSSH & PKCS#8 SSH anahtar desteği, hızlı görev düzenleme ve 13 dil! Fotoğraf ve dosyalarınızı NAS sunucunuza yedekleyin. Tek seferlik ödeme.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Sade ve Native Koyu Arayüz: 3 sekmeli yapı (Görevler, Geçmiş, Geri Yükle), Swift Charts ile 14 günlük MB çubuk grafiği, % ilerleme/hız/kalan süre ve swipe + basılı tutma aksiyonları.
-- Akıllı Geri Yükleme & Fark Analizi: Sunucudaki yedeklerinizi cihazınızla karşılaştırın; eksik fotoğraf ve dosyaları tarih aralığına göre tespit edip tek dokunuşla kurtarın.
-- Doğrudan Uzak Sunucu Gezgini: FTP, SFTP ve WebDAV klasörlerine göz atarak seçtiğiniz medyaları doğrudan Fotoğraflar galerisine veya Dosyalar uygulamasına indirin.
-- Tek Seferlik Satın Alma: Abonelik yok, uygulama içi satın alma yok ve transfer kotası yok.
+- Genişletilmiş SSH Özel Anahtar Desteği (SFTP): Ed25519, RSA ve ECDSA (P-256/P-384/P-521) algoritmalarında OpenSSH, PKCS#8, PKCS#1 ve SEC1 anahtar formatları, otomatik CRLF/PEM satır düzenleme ve net parola tanılaması eklendi.
+- Hızlı Görev Düzenleme: Kayıtlı yedekleme görevlerini Görevler sekmesinde sola kaydırarak veya basılı tutma menüsünden anında düzenleyin.
+- Geleneksel Çince (繁體中文) Desteği: BackupFlow artık 13 dilde tam yerelleştirme sunuyor.
+- Yenilenen Karşılama Turu ve Arka Plan Kararlılığı: Gerçek uygulama ekranlarıyla yenilenen tanıtım turu, güçlendirilmiş arka plan WebDAV kimlik/SSL doğrulaması ve yarıda kalan görevler için otomatik durum kurtarma.
 ```
 - Description (Açıklama):
 ```text
@@ -95,7 +96,7 @@ Abonelik yok, uygulama içi satın alma yok, gizli ücret yok ve dosya transfer 
 ÖNE ÇIKAN ÖZELLİKLER
 
 Sade ve Native Kontrol Merkezi
-Tek satırlık durum özeti, eksenli 14 günlük MB aktarım grafiği, protokol renkli görev satırları, canlı % ilerleme ve 3 sekmeli düzen (Görevler, Geçmiş, Geri Yükle) ile tüm yedeklemelerinizi zahmetsizce yönetin.
+Tek satırlık durum özeti, 14 günlük MB aktarım çubuk grafiği, protokol renkli görev satırları, canlı % ilerleme, kaydırma/basılı tutma ile hızlı görev düzenleme ve 3 sekmeli düzen (Görevler, Geçmiş, Geri Yükle) ile tüm yedeklemelerinizi zahmetsizce yönetin.
 
 Akıllı Geri Yükleme & Fark Analizi (Smart Restore)
 Sunucudaki yedeklerinizi cihazınızla karşılaştırın. Sağlam, eksik veya çakışan dosyaları anında görün; tarih aralığı filtresiyle silinmiş fotoğraf ve videoları tek dokunuşla geri yükleyin.
@@ -103,8 +104,8 @@ Sunucudaki yedeklerinizi cihazınızla karşılaştırın. Sağlam, eksik veya �
 Doğrudan Uzak Sunucu Gezgini
 FTP, SFTP veya WebDAV sunucunuzdaki klasörlere göz atın; seçtiğiniz medya ve belgeleri doğrudan Fotoğraflar galerisine veya Dosyalar uygulamasına indirin.
 
-Çoklu Protokol ve NAS Uyumluluğu
-Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP, Keenetic ve tüm standart SFTP, WebDAV veya FTP sunucularına canlı uzak klasör seçici ile kolayca bağlanın.
+Çoklu Protokol, NAS ve SSH Anahtar Desteği
+Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP, Keenetic ve tüm standart SFTP, WebDAV veya FTP sunucularına canlı uzak klasör seçici ile bağlanın. SFTP için parola veya SSH özel anahtarı (OpenSSH & PKCS#8 — Ed25519, RSA, ECDSA P-256/P-384/P-521) kullanın.
 
 Orijinal Kalite ve Çoklu-GB 4K Video Desteği
 Fotoğraf galerinizdeki (iCloud arşiviniz dahil) fotoğraf ve yüksek boyutlu 4K videoları kaliteden ödün vermeden doğrudan sunucunuza aktarın.
@@ -116,7 +117,7 @@ Esnek Silme Politikaları ve Dry-Run Önizleme
 Sadece Ekle (varsayılan güvenli mod), Ayna Modu (galeri izin korumalı) veya Arşiv Modu (.backupflow_archive) seçeneklerini kullanın; aktarım öncesi Dry-Run simülasyonu ile her adımı önceden görün.
 
 Kesintisiz Arka Plan Otomasyonu ve Tam Gizlilik
-Wi-Fi, şarj, pil seviyesi veya gece saatlerine göre otomatik görevler kurun. Sunucu şifreleriniz iOS Keychain içinde saklanır; SFTP Host Key ve WebDAV SSL Sertifika Sabitleme (TOFU) ile bağlantınız korunur.
+Wi-Fi, şarj, pil seviyesi veya gece saatlerine göre otomatik görevler kurun. Sunucu şifreleriniz ve SSH anahtarlarınız iOS Keychain içinde şifrelenir; SFTP Host Key ve WebDAV SSL Sertifika Sabitleme (TOFU) ile bağlantınız korunur.
 ```
 
 ---
@@ -129,14 +130,14 @@ Wi-Fi, şarj, pil seviyesi veya gece saatlerine göre otomatik görevler kurun. 
   `Fotos & Dateien sicher sync.`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (168 karakter):
-  `Klares natives Design & Smart Restore! Sichern und retten Sie iPhone-Fotos & Dateien direkt per SFTP, WebDAV oder FTP auf Ihrem NAS. Einmaliger Kauf ohne Abo.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (163 karakter):
+  `Neu in v7.0: OpenSSH- & PKCS#8-SSH-Keys, direktes Bearbeiten von Aufgaben & 13 Sprachen! iPhone-Fotos per SFTP, WebDAV & FTP aufs NAS sichern. Einmalkauf ohne Abo.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Klares natives Dark-UI: 3-Tab-Navigation (Aufgaben, Verlauf, Wiederherstellen), 14-Tage-MB-Balkendiagramm mit Swift Charts, Live-Fortschritt mit % und Wisch-/Kontextmenü-Aktionen.
-- Smart Restore & Differenzanalyse: Vergleichen Sie Server-Backups mit Ihrem Gerät und stellen Sie fehlende Fotos oder Dateien nach Zeitraum wieder her.
-- Direkter Server-Dateibrowser: Durchsuchen Sie FTP-, SFTP- und WebDAV-Ordner und speichern Sie Medien direkt in Fotos oder Dateien.
-- Einmalkauf: Keine Abos, keine In-App-Käufe und keine Transferlimits.
+- Erweiterte SSH-Key-Unterstützung (SFTP): Volle Kompatibilität mit OpenSSH-, PKCS#8-, PKCS#1- und SEC1-Schlüsseln für Ed25519, RSA und ECDSA (P-256/P-384/P-521) inklusive automatischer CRLF/PEM-Bereinigung und klarer Passphrase-Diagnose.
+- Schnelles Bearbeiten von Aufgaben: Gespeicherte Backup-Aufgaben direkt in der Aufgabenliste per Wischgeste nach links oder über das Kontextmenü bearbeiten.
+- Traditionelles Chinesisch (繁體中文): BackupFlow ist jetzt vollständig in 13 Sprachen lokalisiert.
+- Überarbeitete Einführungstour & WebDAV-Stabilität: Neue Tour mit echten nativen App-Vorschauen, verbesserte WebDAV-Hintergrundauthentifizierung (inkl. Self-Signed-SSL) und automatische Status-Wiederherstellung unterbrochener Jobs.
 ```
 - Description (Açıklama):
 ```text
@@ -150,7 +151,7 @@ Keine Abonnements, keine In-App-Käufe und keine Dateilimits. Einmal kaufen und 
 HAUPTFUNKTIONEN
 
 Klares natives Kontrollzentrum
-Behalten Sie Ihren Backup-Status auf einen Blick im Auge: einzeilige Zusammenfassung, 14-Tage-MB-Diagramm, Protokollfarben, Live-Fortschritt in % und 3-Tab-Struktur.
+Behalten Sie Ihren Backup-Status auf einen Blick im Auge: einzeilige Zusammenfassung, 14-Tage-MB-Balkendiagramm, Protokollfarben, Live-Fortschritt in %, schnelles Bearbeiten per Wischgeste oder Kontextmenü und klare 3-Tab-Struktur (Aufgaben, Verlauf, Wiederherstellen).
 
 Smart Restore & Differenzanalyse
 Vergleichen Sie Ihr NAS-Archiv mit dem Gerät, erkennen Sie fehlende oder geänderte Dateien sofort und stellen Sie verlorene Fotos gezielt nach Datumsfilter wieder her.
@@ -158,8 +159,8 @@ Vergleichen Sie Ihr NAS-Archiv mit dem Gerät, erkennen Sie fehlende oder geänd
 Direkter Remote-Dateibrowser
 Durchsuchen Sie Ordner auf Ihrem FTP-, SFTP- oder WebDAV-Server und laden Sie ausgewählte Medien direkt in die Fotos-App oder Dateien-App herunter.
 
-Breite NAS- & Server-Kompatibilität
-Kompatibel mit Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP und jedem Standard-SFTP-, WebDAV- oder FTP-Server inklusive interaktiver Ordnerauswahl.
+Breite NAS-Kompatibilität & SSH-Schlüssel
+Kompatibel mit Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP und jedem Standard-SFTP-, WebDAV- oder FTP-Server inklusive interaktiver Ordnerauswahl sowie SFTP-Login per Passwort oder SSH-Key (OpenSSH & PKCS#8 für Ed25519, RSA und ECDSA).
 
 Originalqualität & Multi-GB 4K-Video-Support
 Übertragen Sie Fotos und große 4K-Videos (inklusive iCloud-Medien) ohne Qualitätsverlust oder Komprimierung.
@@ -171,7 +172,7 @@ Flexible Richtlinien, Dry-Run & Hintergrund-Automatik
 Wählen Sie „Nur hinzufügen“ (Standard), „Spiegeln“ (mit Galerieschutz) oder „Archiv“ (.backupflow_archive), simulieren Sie Läufe vorab und planen Sie automatische WLAN-Backups.
 
 Maximale Sicherheit & Privatsphäre
-Zugangsdaten bleiben sicher im iOS-Schlüsselbund. SFTP-Host-Key- und WebDAV-Zertifikats-Pinning (TOFU) schützen vor Manipulationen. Keine Werbung, kein Tracking.
+Zugangsdaten und SSH-Schlüssel bleiben sicher im iOS-Schlüsselbund. SFTP-Host-Key- und WebDAV-Zertifikats-Pinning (TOFU) schützen vor Manipulationen. Keine Werbung, kein Tracking.
 ```
 
 ---
@@ -180,18 +181,18 @@ Zugangsdaten bleiben sicher im iOS-Schlüsselbund. SFTP-Host-Key- und WebDAV-Zer
 
 - App Name (30 karakter):
   `BackupFlow: Sauvegarde NAS FTP`
-- Subtitle (29 karakter):
+- Subtitle (27 karakter):
   `Sync Photos, SFTP et WebDAV`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (166 karakter):
-  `Interface native épurée & Smart Restore ! Sauvegardez et restaurez vos photos iPhone sur votre NAS via SFTP, WebDAV ou FTP sans abonnement. Achat unique à vie.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (165 karakter):
+  `Nouveau v7.0 : clés SSH OpenSSH & PKCS#8, édition rapide des tâches et 13 langues ! Sauvegardez et restaurez vos photos iPhone sur NAS. Achat unique sans abonnement.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Interface sombre native épurée : navigation en 3 onglets (Tâches, Historique, Restaurer), graphique en barres sur 14 jours (Mo), progression en % en direct et actions par balayage.
-- Smart Restore & Analyse d'écarts : comparez vos sauvegardes serveur avec votre appareil et restaurez les photos ou fichiers manquants par plage de dates.
-- Explorateur serveur direct : parcourez vos dossiers FTP, SFTP et WebDAV et téléchargez vos médias directement dans Photos ou Fichiers.
-- Achat unique à vie : aucun abonnement, aucun achat intégré et aucune limite de transfert.
+- Prise en charge étendue des clés privées SSH (SFTP) : compatibilité complète avec les formats OpenSSH, PKCS#8, PKCS#1 et SEC1 pour Ed25519, RSA et ECDSA (P-256/P-384/P-521), nettoyage automatique CRLF/PEM et diagnostics clairs.
+- Modification rapide des tâches : modifiez toute tâche enregistrée directement depuis la liste par balayage vers la gauche ou appui prolongé.
+- Chinois traditionnel (繁體中文) : BackupFlow est désormais disponible en 13 langues.
+- Visite d'accueil repensée & fiabilité WebDAV : présentation fidèle de l'interface native SwiftUI, authentification WebDAV en arrière-plan renforcée (SSL auto-signé inclus) et reprise propre des tâches interrompues.
 ```
 - Description (Açıklama):
 ```text
@@ -205,7 +206,7 @@ Aucun abonnement, aucun achat intégré et aucun quota de fichiers. Payez une se
 FONCTIONNALITÉS CLÉS
 
 Centre de contrôle natif épuré
-Visualisez la santé de vos sauvegardes en temps réel grâce aux courbes de transfert en direct, graphiques d'historique et anneau de suivi par protocole.
+Suivez vos sauvegardes d'un coup d'œil avec un résumé d'état clair, un graphique en barres sur 14 jours (Mo), des tâches colorées par protocole avec progression en % en direct, l'édition rapide par balayage et une navigation en 3 onglets (Tâches, Historique, Restaurer).
 
 Smart Restore & Analyse d'écarts
 Comparez votre NAS avec votre appareil, identifiez instantanément les médias manquants ou en conflit et restaurez-les avec un filtre par dates.
@@ -213,8 +214,8 @@ Comparez votre NAS avec votre appareil, identifiez instantanément les médias m
 Explorateur de Serveur Distant
 Naviguez dans les dossiers de votre serveur FTP, SFTP ou WebDAV et téléchargez directement vos photos et vidéos dans l'app Photos ou Fichiers.
 
-Compatibilité Multi-Protocole & NAS
-Connectez-vous facilement à Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP et tout serveur SFTP, WebDAV ou FTP avec sélecteur de dossiers.
+Compatibilité Multi-Protocole, NAS & Clés SSH
+Connectez-vous facilement à Synology NAS, Nextcloud, ownCloud, TrueNAS, QNAP et tout serveur SFTP, WebDAV ou FTP avec sélecteur de dossiers et authentification par mot de passe ou clé privée SSH (OpenSSH & PKCS#8 — Ed25519, RSA, ECDSA).
 
 Qualité Originale & Vidéos 4K Multi-Go
 Transférez vos photos et vidéos 4K volumineuses (y compris iCloud) sans compression ni perte de qualité.
@@ -223,27 +224,27 @@ Synchronisation Incrémentielle & Fast-Skip
 Seuls les fichiers nouveaux ou modifiés sont envoyés, avec vérification SHA-256 optionnelle et modes Ajout seul (par défaut), Miroir ou Archive (.backupflow_archive).
 
 Automatisation en Arrière-Plan & Sécurité TOFU
-Programmez vos sauvegardes en Wi-Fi ou pendant la charge. Vos identifiants sont chiffrés dans le Trousseau iOS (Keychain) avec vérification d'empreinte TOFU (SSH/SSL).
+Programmez vos sauvegardes en Wi-Fi ou pendant la charge. Vos identifiants et clés SSH sont chiffrés dans le Trousseau iOS (Keychain) avec vérification d'empreinte TOFU (SSH/SSL).
 ```
 
 ---
 
 ## 5. Spanish (es-ES)
 
-- App Name (30 karakter):
+- App Name (28 karakter):
   `BackupFlow: Copia NAS y SFTP`
 - Subtitle (29 karakter):
   `Sincroniza Fotos, WebDAV, FTP`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (166 karakter):
-  `¡Nuevo diseño nativo y Smart Restore! Haz copia y recupera tus fotos y archivos en tu NAS por SFTP, WebDAV y FTP sin suscripciones. Pago único de por vida.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (159 karakter):
+  `¡Novedad v7.0: claves SSH OpenSSH y PKCS#8, edición rápida de tareas y 13 idiomas! Haz copia y restaura tus fotos en tu NAS por SFTP, WebDAV y FTP. Pago único.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Diseño oscuro nativo y limpio: navegación en 3 pestañas (Tareas, Historial, Restaurar), gráfico de barras de 14 días (MB), progreso en % en vivo y acciones al deslizar o mantener pulsado.
-- Smart Restore y Análisis de Diferencias: compara tu servidor con el dispositivo para detectar y restaurar fotos o archivos faltantes por fechas.
-- Explorador Remoto Directo: navega por carpetas FTP, SFTP y WebDAV y descarga archivos directamente en Fotos o Archivos.
-- Pago único de por vida: sin suscripciones, sin compras integradas y sin límites de transferencia.
+- Soporte ampliado de claves privadas SSH (SFTP): compatibilidad total con claves OpenSSH, PKCS#8, PKCS#1 y SEC1 para Ed25519, RSA y ECDSA (P-256/P-384/P-521), normalización automática CRLF/PEM y diagnósticos claros de contraseña.
+- Edición rápida de tareas: edita cualquier tarea guardada directamente desde la pestaña Tareas deslizando hacia la izquierda o manteniendo pulsado.
+- Chino tradicional (繁體中文): BackupFlow ahora está completamente traducido a 13 idiomas.
+- Guía de bienvenida renovada y mejoras WebDAV: nueva presentación con vistas reales de la interfaz nativa, mejor autenticación WebDAV en segundo plano (incluyendo SSL autofirmado) y recuperación automática de tareas interrumpidas.
 ```
 - Description (Açıklama):
 ```text
@@ -256,8 +257,8 @@ Sin suscripciones recurrentes, sin compras dentro de la aplicación y sin límit
 
 CARACTERÍSTICAS PRINCIPALES
 
-Centro de Control Nativo
-Supervisa tus copias en tiempo real con gráficas de flujo en vivo, historial interactivo y anillo de salud por protocolo.
+Centro de Control Nativo y Limpio
+Supervisa tus copias de un vistazo con resumen de estado, gráfico de barras de transferencia de 14 días (MB), filas por protocolo con progreso en % en vivo, edición rápida al deslizar y diseño en 3 pestañas (Tareas, Historial, Restaurar).
 
 Smart Restore y Análisis de Diferencias
 Compara las copias de tu NAS con tu dispositivo, detecta al instante elementos faltantes y recupéralos filtrando por rango de fechas.
@@ -265,8 +266,8 @@ Compara las copias de tu NAS con tu dispositivo, detecta al instante elementos f
 Explorador de Servidor Remoto
 Explora carpetas en tu servidor FTP, SFTP o WebDAV y descarga fotos, vídeos o documentos directamente a Fotos o Archivos.
 
-Soporte Multiprotocolo, 4K y Fast-Skip
-Compatible con Synology NAS, Nextcloud, ownCloud, TrueNAS y QNAP. Transfiere vídeos 4K de varios GB sin compresión, omite archivos ya copiados en segundos y verifica con SHA-256.
+Soporte Multiprotocolo, Claves SSH, 4K y Fast-Skip
+Compatible con Synology NAS, Nextcloud, ownCloud, TrueNAS y QNAP. Autenticación SFTP por contraseña o clave privada SSH (OpenSSH y PKCS#8 para Ed25519, RSA y ECDSA). Transfiere vídeos 4K sin compresión, omite archivos existentes en segundos y verifica con SHA-256.
 
 Seguridad Local, Modos Seguros y Automatización
 Incluye Solo Añadir (predeterminado), Espejo, Archivo (.backupflow_archive), vista previa Dry-Run, programación automática con Wi-Fi/carga y protección Keychain + TOFU (SSH/SSL).
@@ -276,20 +277,20 @@ Incluye Solo Añadir (predeterminado), Espejo, Archivo (.backupflow_archive), vi
 
 ## 6. Portuguese (pt-BR)
 
-- App Name (30 karakter):
+- App Name (29 karakter):
   `BackupFlow: Backup NAS e SFTP`
 - Subtitle (29 karakter):
   `Sincronizar Fotos, WebDAV FTP`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (166 karakter):
-  `Novo visual nativo e Smart Restore! Faça backup e recupere fotos e arquivos do iPhone no seu NAS via SFTP, WebDAV ou FTP sem mensalidades. Compra única.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (163 karakter):
+  `Novo na v7.0: chaves SSH OpenSSH e PKCS#8, edição rápida de tarefas e 13 idiomas! Faça backup e restaure fotos do iPhone no seu NAS sem mensalidades. Compra única.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Interface escura nativa e limpa: navegação em 3 abas (Tarefas, Histórico, Restaurar), gráfico de barras de 14 dias (MB), progresso em % ao vivo e ações por gesto.
-- Smart Restore e Análise de Diferenças: compare seu servidor com o aparelho e restaure fotos ou arquivos ausentes com filtro por datas.
-- Navegador de Servidor Direto: explore pastas FTP, SFTP e WebDAV e baixe mídias diretamente para Fotos ou Arquivos.
-- Compra única vitalícia: sem assinaturas, sem compras internas e sem limites de transferência.
+- Suporte expandido a chaves privadas SSH (SFTP): compatibilidade completa com chaves OpenSSH, PKCS#8, PKCS#1 e SEC1 para Ed25519, RSA e ECDSA (P-256/P-384/P-521), limpeza automática de CRLF/PEM e diagnósticos claros de frase secreta.
+- Edição rápida de tarefas: edite qualquer tarefa salva diretamente na lista de Tarefas deslizando para a esquerda ou segurando o item.
+- Chinês Tradicional (繁體中文): o BackupFlow agora conta com tradução completa em 13 idiomas.
+- Tour de boas-vindas renovado e estabilidade WebDAV: apresentação atualizada com a interface nativa real, autenticação WebDAV em segundo plano aprimorada (incluindo SSL autoassinado) e recuperação automática de tarefas interrompidas.
 ```
 - Description (Açıklama):
 ```text
@@ -303,7 +304,7 @@ Sem assinaturas, sem compras internas e sem cotas de arquivos. Pague uma única 
 RECURSOS PRINCIPAIS
 
 Central Nativa e Limpa
-Acompanhe seus backups com resumo em uma linha, gráfico de barras de 14 dias (MB), tarefas com cores por protocolo e progresso em % em tempo real.
+Acompanhe seus backups com resumo em uma linha, gráfico de barras de 14 dias (MB), tarefas com cores por protocolo, progresso em % em tempo real, edição rápida por gesto e navegação em 3 abas (Tarefas, Histórico, Restaurar).
 
 Smart Restore e Análise de Diferenças
 Compare as cópias no servidor com o seu dispositivo, identifique itens ausentes instantaneamente e restaure por intervalo de datas.
@@ -311,8 +312,8 @@ Compare as cópias no servidor com o seu dispositivo, identifique itens ausentes
 Navegador Remoto Integrado
 Navegue pelas pastas do seu servidor FTP, SFTP ou WebDAV e baixe mídias diretamente para a galeria Fotos ou app Arquivos.
 
-Compatibilidade NAS, 4K e Fast-Skip
-Compatível com Synology, Nextcloud, ownCloud, TrueNAS e QNAP. Envie vídeos 4K pesados em qualidade original, pule arquivos existentes em segundos e valide com SHA-256.
+Compatibilidade NAS, Chaves SSH, 4K e Fast-Skip
+Compatível com Synology, Nextcloud, ownCloud, TrueNAS e QNAP, com login SFTP por senha ou chave privada SSH (OpenSSH e PKCS#8 — Ed25519, RSA e ECDSA). Envie vídeos 4K em qualidade original, pule arquivos existentes em segundos e valide com SHA-256.
 
 Segurança Total e Automação em Segundo Plano
 Modos Apenas Adicionar (padrão), Espelho e Arquivo (.backupflow_archive), simulação Dry-Run, agendamento por Wi-Fi/carregamento e proteção via iOS Keychain e fixação TOFU.
@@ -322,20 +323,20 @@ Modos Apenas Adicionar (padrão), Espelho e Arquivo (.backupflow_archive), simul
 
 ## 7. Russian (ru)
 
-- App Name (29 karakter):
+- App Name (28 karakter):
   `BackupFlow: Бэкап NAS и SFTP`
 - Subtitle (28 karakter):
   `Автосинхронизация фото и FTP`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
 - Promotional Text (162 karakter):
-  `Чистый нативный дизайн и Smart Restore! Резервное копирование и восстановление фото и файлов с вашего NAS по SFTP, WebDAV и FTP без подписок. Разовая покупка.`
-- What's New in This Version (Sürüm 6.7):
+  `Новое в v7.0: SSH-ключи OpenSSH и PKCS#8, быстрое редактирование задач и 13 языков! Бэкап и восстановление фото на ваш NAS по SFTP, WebDAV и FTP. Разовая покупка.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- Чистый нативный тёмный интерфейс: 3 вкладки (Задачи, История, Восстановление), столбчатая диаграмма за 14 дней (МБ), прогресс в % и действия свайпом и долгим нажатием.
-- Smart Restore и анализ различий: сравнивайте копии на сервере с устройством и восстанавливайте недостающие фото и файлы с фильтром по датам.
-- Прямой браузер сервера: просматривайте папки FTP, SFTP и WebDAV и сохраняйте медиафайлы прямо в «Фото» или «Файлы».
-- Разовая покупка навсегда: без подписок, встроенных покупок и лимитов.
+- Расширенная поддержка приватных SSH-ключей (SFTP): полная совместимость с форматами OpenSSH, PKCS#8, PKCS#1 и SEC1 для Ed25519, RSA и ECDSA (P-256/P-384/P-521), автоматическая очистка CRLF/PEM и точная диагностика парольной фразы.
+- Быстрое редактирование задач: изменяйте сохранённые задачи прямо из списка свайпом влево или через контекстное меню при долгом нажатии.
+- Традиционный китайский язык (繁體中文): приложение полностью переведено на 13 языков.
+- Обновлённый обзор и надёжность WebDAV в фоне: приветственный тур на базе реального нативного интерфейса, улучшенная фоновая авторизация WebDAV (включая самоподписанные SSL) и автосброс прерванных статусов при запуске.
 ```
 - Description (Açıklama):
 ```text
@@ -348,8 +349,8 @@ BackupFlow — это надежный и конфиденциальный ин�
 
 КЛЮЧЕВЫЕ ВОЗМОЖНОСТИ
 
-Нативный центр управления
-Контролируйте резервные копии в реальном времени с живыми графиками передачи, историей производительности и кольцом состояния протоколов.
+Чистый нативный центр управления
+Контролируйте резервные копии с первого взгляда: краткая сводка статуса, столбчатая диаграмма передач за 14 дней (МБ), цветовые индикаторы протоколов, живой прогресс в %, быстрое редактирование задач свайпом и 3 вкладки (Задачи, История, Восстановление).
 
 Smart Restore и анализ различий
 Сравнивайте архив на NAS с устройством, мгновенно находите недостающие фото и восстанавливайте их с фильтрацией по дате.
@@ -357,11 +358,11 @@ Smart Restore и анализ различий
 Прямой браузер удаленного сервера
 Открывайте папки FTP, SFTP или WebDAV и скачивайте выбранные фото, видео и файлы напрямую в «Фото» или «Файлы».
 
-Поддержка NAS, 4K видео и Fast-Skip
-Совместимость с Synology, Nextcloud, ownCloud, TrueNAS и QNAP. Передача многогигабайтных 4K видео в оригинале, мгновенный пропуск существующих файлов и проверка SHA-256.
+Поддержка NAS, SSH-ключей, 4K видео и Fast-Skip
+Совместимость с Synology, Nextcloud, ownCloud, TrueNAS и QNAP. Авторизация SFTP по паролю или SSH-ключу (OpenSSH и PKCS#8 — Ed25519, RSA, ECDSA). Передача 4K видео без сжатия, быстрый пропуск существующих файлов и проверка SHA-256.
 
 Безопасность и фоновая автоматизация
-Режимы «Только добавление» (по умолчанию), «Зеркало» и «Архив» (.backupflow_archive), предпросмотр Dry-Run, расписание по Wi-Fi/зарядке, iOS Keychain и проверка отпечатков TOFU.
+Режимы «Только добавление» (по умолчанию), «Зеркало» и «Архив» (.backupflow_archive), предпросмотр Dry-Run, расписание по Wi-Fi/зарядке, хранение ключей в iOS Keychain и проверка отпечатков TOFU.
 ```
 
 ---
@@ -374,14 +375,14 @@ Smart Restore и анализ различий
   `نسخ احتياطي للصور والملفات`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (144 karakter):
-  `واجهة أصلية مبسطة والاستعادة الذكية! انسخ واستعد صورك وملفاتك على خادمك أو NAS عبر SFTP و WebDAV و FTP بدون اشتراكات. شراء لمرة واحدة.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (156 karakter):
+  `جديد الإصدار 7.0: دعم مفاتيح SSH بصيغتي OpenSSH و PKCS#8، تعديل سريع للمهام و13 لغة! انسخ واستعد صورك على خادم NAS عبر SFTP و WebDAV و FTP بشراء لمرة واحدة.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- واجهة داكنة أصلية ومبسطة: 3 تبويبات (المهام، السجل، الاستعادة)، رسم بياني لآخر 14 يومًا (ميجابايت)، نسبة التقدم المباشرة %، وإجراءات السحب والضغط المطول.
-- الاستعادة الذكية وتحليل الفروقات (Smart Restore): قارن نسخ الخادم بجهازك واكتشف الصور والملفات المفقودة واستعدها حسب التاريخ.
-- متصفح الخادم المباشر: تصفح مجلدات FTP و SFTP و WebDAV ونزّل الوسائط مباشرة إلى الصور أو الملفات.
-- شراء لمرة واحدة مدى الحياة: بدون اشتراكات أو مشتريات داخل التطبيق أو قيود على النقل.
+- دعم موسّع لمفاتيح SSH الخاصة (SFTP): توافق كامل مع مفاتيح OpenSSH و PKCS#8 و PKCS#1 و SEC1 لخوارزميات Ed25519 و RSA و ECDSA (P-256/P-384/P-521) مع معالجة تلقائية لتنسيق PEM/CRLF وتشخيص واضح لكلمة المرور.
+- تعديل سريع للمهام: عدّل أي مهمة محفوظة مباشرة من قائمة المهام بالسحب لليسار أو عبر قائمة الضغط المطوّل.
+- دعم الصينية التقليدية (繁體中文): التطبيق متاح الآن بالكامل بـ 13 لغة.
+- جولة ترحيبية محدثة واستقرار WebDAV بالخلفية: واجهة تعريفية تعكس تصميم التطبيق الأصلي، وتحسين مصادقة WebDAV وشهادات SSL الموقعة ذاتيًا في الخلفية مع استعادة تلقائية لحالة المهام المتوقفة.
 ```
 - Description (Açıklama):
 ```text
@@ -395,7 +396,7 @@ Smart Restore и анализ различий
 أبرز المزايا
 
 مركز التحكم الأصلي المبسط
-راقب صحة النسخ الاحتياطي لحظياً عبر مخططات النقل الحية وحلقة الأداء وشريط التحكم السريع.
+تابع مهام النسخ الاحتياطي بلمحة واحدة عبر ملخص الحالة ومخطط النقل لآخر 14 يومًا (ميجابايت) ونسبة التقدم المباشرة % وتعديل المهام السريع بالسحب عبر 3 تبويبات (المهام، السجل، الاستعادة).
 
 الاستعادة الذكية وتحليل الفروقات
 قارن أرشيف خادمك بجهازك لاكتشاف الملفات المفقودة فوراً واستعادتها بمرشح التاريخ.
@@ -403,8 +404,8 @@ Smart Restore и анализ различий
 متصفح الخادم المباشر
 تصفح مجلدات FTP أو SFTP أو WebDAV وحمّل الصور والفيديوهات المختارة مباشرة إلى تطبيق الصور أو الملفات.
 
-دعم NAS وفيديوهات 4K و Fast-Skip
-متوافق مع Synology و Nextcloud و ownCloud و TrueNAS و QNAP مع الحفاظ على الجودة الأصلية والتحقق عبر SHA-256 وحماية Keychain و TOFU.
+دعم NAS ومفاتيح SSH وفيديوهات 4K و Fast-Skip
+متوافق مع Synology و Nextcloud و ownCloud و TrueNAS و QNAP مع دعم كلمات المرور ومفاتيح SSH الخاصة (OpenSSH و PKCS#8 لـ Ed25519 و RSA و ECDSA)، والحفاظ على الجودة الأصلية والتحقق عبر SHA-256 وحماية Keychain و TOFU.
 ```
 
 ---
@@ -417,14 +418,14 @@ Smart Restore и анализ различий
   `फ़ोटो व फ़ाइल सिंक ऐप`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (146 karakter):
-  `साफ़ नया नेटिव डिज़ाइन और स्मार्ट रिस्टोर! SFTP, WebDAV व FTP से अपने NAS पर फ़ोटो और फ़ाइलें बैकअप व रिकवर करें। एकमुश्त ख़रीद, आजीवन उपयोग।`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (157 karakter):
+  `v7.0 में नया: OpenSSH व PKCS#8 SSH कुंजी समर्थन, त्वरित कार्य संपादन और 13 भाषाएँ! SFTP, WebDAV व FTP से अपने NAS पर फ़ोटो बैकअप व रिकवर करें। एकमुश्त ख़रीद।`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- साफ़ नेटिव डार्क UI: 3-टैब नेविगेशन (कार्य, इतिहास, पुनर्स्थापित करें), Swift Charts के साथ 14-दिन का MB बार चार्ट, लाइव % प्रगति और स्वाइप/लॉन्ग-प्रेस क्रियाएँ।
-- स्मार्ट रिस्टोर और अंतर विश्लेषण: अपने सर्वर बैकअप की तुलना डिवाइस से करें और छूटे हुए फ़ोटो या फ़ाइलें तारीख़ के अनुसार तुरंत रिकवर करें।
-- डायरेक्ट सर्वर ब्राउज़र: FTP, SFTP और WebDAV फ़ोल्डर ब्राउज़ करें और मीडिया को सीधे Photos या Files ऐप में डाउनलोड करें।
-- एकमुश्त ख़रीद: कोई सब्सक्रिप्शन नहीं, कोई इन-ऐप ख़रीद नहीं और कोई ट्रांसफ़र सीमा नहीं।
+- विस्तृत SSH प्राइवेट की समर्थन (SFTP): Ed25519, RSA और ECDSA (P-256/P-384/P-521) के लिए OpenSSH, PKCS#8, PKCS#1 व SEC1 कुंजियों का पूर्ण समर्थन, ऑटो CRLF/PEM सुधार और स्पष्ट पासफ़्रेज़ निदान।
+- त्वरित कार्य संपादन: किसी भी सहेजे गए बैकअप कार्य को कार्य सूची में बाएँ स्वाइप करके या लॉन्ग-प्रेस मेनू से तुरंत संपादित करें।
+- पारंपरिक चीनी (繁體中文) भाषा: BackupFlow अब 13 भाषाओं में पूरी तरह उपलब्ध है।
+- नया स्वागत टूर और बैकग्राउंड WebDAV सुधार: असली नेटिव ऐप इंटरफ़ेस पर आधारित नया टूर, बेहतर बैकग्राउंड WebDAV प्रमाणीकरण (सेल्फ़-साइन SSL सहित) और रुके हुए कार्यों की स्वचालित रिकवरी।
 ```
 - Description (Açıklama):
 ```text
@@ -438,7 +439,7 @@ BackupFlow SFTP (SSH), WebDAV (HTTP/HTTPS) और FTP प्रोटोकॉ�
 मुख्य विशेषताएँ
 
 साफ़ नेटिव कंट्रोल हब
-लाइव ट्रांसफ़र स्पार्कलाइन, इंटरैक्टिव हिस्ट्री चार्ट और प्रोटोकॉल हेल्थ रिंग के साथ सभी बैकअप को रियल-टाइम में मॉनिटर करें।
+3-टैब लेआउट (कार्य, इतिहास, पुनर्स्थापित करें), 14-दिन के MB ट्रांसफ़र बार चार्ट, लाइव % प्रगति और स्वाइप/लॉन्ग-प्रेस त्वरित कार्य संपादन के साथ सभी बैकअप आसानी से प्रबंधित करें।
 
 स्मार्ट रिस्टोर और अंतर विश्लेषण
 अपने NAS आर्काइव की तुलना डिवाइस से करें, छूटे हुए फ़ोटो तुरंत पहचानें और तारीख़ फ़िल्टर के साथ एक टैप में रिकवर करें।
@@ -446,8 +447,8 @@ BackupFlow SFTP (SSH), WebDAV (HTTP/HTTPS) और FTP प्रोटोकॉ�
 डायरेक्ट रिमोट सर्वर ब्राउज़र
 FTP, SFTP या WebDAV सर्वर फ़ोल्डर ब्राउज़ करें और चुनी हुई फ़ाइलें सीधे Photos या Files ऐप में सेव करें।
 
-NAS संगतता, 4K वीडियो, Fast-Skip व TOFU सुरक्षा
-Synology, Nextcloud, TrueNAS व QNAP के साथ पूर्ण संगतता, मूल गुणवत्ता में बड़े 4K वीडियो अपलोड, SHA-256 जाँच और iOS Keychain + TOFU पिनिंग सुरक्षा।
+NAS संगतता, SSH कुंजी, 4K वीडियो व TOFU सुरक्षा
+Synology, Nextcloud, TrueNAS व QNAP के साथ पूर्ण संगतता, पासवर्ड व SSH प्राइवेट की (OpenSSH व PKCS#8 — Ed25519, RSA, ECDSA) लॉगिन, मूल गुणवत्ता में 4K वीडियो अपलोड, SHA-256 जाँच और iOS Keychain + TOFU पिनिंग सुरक्षा।
 ```
 
 ---
@@ -460,14 +461,14 @@ Synology, Nextcloud, TrueNAS व QNAP के साथ पूर्ण संग
   `写真とファイルの自動同期`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (82 karakter):
-  `シンプルな新ネイティブUI & スマート復元登場！月額不要、SFTP/WebDAV/FTPでNASへ自動バックアップ＆直接復元。買い切り無制限。`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (96 karakter):
+  `v7.0新登場：OpenSSH/PKCS#8のSSH鍵対応、スワイプでのタスク編集、13言語対応！月額不要・買い切りでiPhoneの写真やファイルを自宅NASへ自動バックアップ＆スマート復元。`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- シンプルなネイティブダークUI：3タブ構成（タスク、履歴、復元）、Swift Chartsによる14日間の転送量（MB）棒グラフ、ライブ進捗％、スワイプ＆長押し操作に対応。
-- スマート復元＆差分分析：サーバーと端末を比較し、不足している写真やファイルを日付範囲で絞り込んでワンタップ復元。
-- リモートサーバーブラウザ：FTP、SFTP、WebDAVフォルダを閲覧し、「写真」または「ファイル」へ直接保存。
-- 完全買い切り：サブスクリプション、アプリ内課金、転送制限は一切ありません。
+- SSH秘密鍵サポートを大幅強化（SFTP）：Ed25519、RSA、ECDSA（P-256/P-384/P-521）のOpenSSH、PKCS#8、PKCS#1、SEC1形式に対応。CRLF改行やPEM整形の自動補正と分かりやすいパスフレーズ診断を追加しました。
+- タスクのクイック編集：保存済みタスクを一覧での左スワイプや長押しメニューから直接編集できるようになりました。
+- 繁体字中国語（繁體中文）を追加：全13言語にネイティブ対応しました。
+- ウェルカムツアー刷新＆WebDAVバックグラウンド安定性向上：実際のアプリ画面に合わせたガイド表示、自己署名SSLを含むバックグラウンドWebDAV認証の強化、中断タスクの自動ステータス復旧に対応しました。
 ```
 - Description (Açıklama):
 ```text
@@ -481,7 +482,7 @@ BackupFlowは、プライバシー最優先で設計されたSFTP（SSH）、Web
 主な機能
 
 シンプルなネイティブコントロールハブ
-リアルタイムの転送スパークライン、履歴パフォーマンス曲線、プロトコル健全性リングでバックアップ状況をひと目で把握。
+3タブ構成（タスク、履歴、復元）、14日間の転送量（MB）棒グラフ、プロトコル別カラーのタスク一覧、ライブ進捗％、スワイプ／長押しによるクイック編集で全バックアップを直感的に管理。
 
 スマート復元＆差分分析
 NASのバックアップと端末を比較して不足ファイルを自動検出し、日付フィルターで必要な写真や動画だけを素早く復元。
@@ -489,8 +490,8 @@ NASのバックアップと端末を比較して不足ファイルを自動検�
 直接リモートブラウザ
 FTP、SFTP、WebDAVサーバーのフォルダを閲覧し、選択したメディアを直接「写真」ライブラリや「ファイル」アプリへ保存。
 
-NAS対応・オリジナル4K動画・TOFUセキュリティ
-Synology、Nextcloud、ownCloud、TrueNAS、QNAP対応。大容量4K動画の無劣化転送、Fast-Skip、SHA-256検証、iOS KeychainとTOFUピニングで安全に保護します。
+NAS対応・SSH秘密鍵・オリジナル4K動画・TOFUセキュリティ
+Synology、Nextcloud、ownCloud、TrueNAS、QNAP対応。SFTPのパスワードおよびSSH秘密鍵（OpenSSH / PKCS#8 — Ed25519・RSA・ECDSA）認証、大容量4K動画の無劣化転送、Fast-Skip、SHA-256検証、iOS KeychainとTOFUピニングで安全に保護します。
 ```
 
 ---
@@ -503,14 +504,14 @@ Synology、Nextcloud、ownCloud、TrueNAS、QNAP対応。大容量4K動画の無
   `사진 및 파일 자동 동기화`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (92 karakter):
-  `깔끔한 네이티브 UI 및 스마트 복원 출시! 구독 없이 SFTP, WebDAV, FTP로 NAS에 자동 백업하고 바로 복구하세요. 일회성 구매.`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (110 karakter):
+  `v7.0 업데이트: OpenSSH·PKCS#8 SSH 키 지원, 빠른 작업 편집 및 13개 언어 지원! 구독 없이 SFTP, WebDAV, FTP로 NAS에 자동 백업하고 복원하세요. 일회성 구매.`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- 깔끔한 네이티브 다크 UI: 3개 탭(작업, 기록, 복원), Swift Charts 기반 14일 전송량(MB) 막대 그래프, 실시간 진행률(%) 및 스와이프/길게 누르기 작업을 지원합니다.
-- 스마트 복원 및 차이 분석: 서버 백업과 기기를 비교해 누락된 사진이나 파일을 즉시 찾고 날짜 범위 필터로 복원합니다.
-- 원격 서버 직접 탐색기: FTP, SFTP, WebDAV 폴더를 탐색하고 선택한 미디어를 사진 앱이나 파일 앱으로 바로 다운로드합니다.
-- 완전 일회성 구매: 구독, 인앱 결제, 전송 용량 제한이 전혀 없습니다.
+- 폭넓은 SSH 개인 키 지원(SFTP): Ed25519, RSA, ECDSA(P-256/P-384/P-521) 알고리즘의 OpenSSH, PKCS#8, PKCS#1, SEC1 키 형식 완벽 호환, 자동 CRLF/PEM 정규화 및 명확한 암호 구문 진단 제공.
+- 빠른 작업 편집: 작업 목록에서 왼쪽으로 스와이프하거나 길게 눌러 저장된 백업 작업을 즉시 편집할 수 있습니다.
+- 중국어 번체(繁體中文) 추가: 이제 총 13개 언어를 완벽하게 지원합니다.
+- 새로워진 환영 가이드 및 백그라운드 WebDAV 안정성 강화: 실제 네이티브 화면 기반 온보딩 개편, 자체 서명 SSL을 포함한 백그라운드 WebDAV 인증 강화 및 중단된 작업 상태 자동 복구.
 ```
 - Description (Açıklama):
 ```text
@@ -524,7 +525,7 @@ BackupFlow는 SFTP(SSH), WebDAV(HTTP/HTTPS), FTP를 지원하는 프라이버시
 주요 기능
 
 깔끔한 네이티브 컨트롤 허브
-실시간 전송 그래프, 히스토리 스플라인 차트, 프로토콜 상태 링으로 모든 백업을 한눈에 관리하세요.
+3개 탭(작업, 기록, 복원), 14일 전송량(MB) 막대 그래프, 프로토콜별 색상 행, 실시간 진행률(%), 스와이프/길게 누르기 빠른 작업 편집으로 모든 백업을 한눈에 관리하세요.
 
 스마트 복원 및 차이 분석
 NAS 백업과 기기를 비교하여 누락된 항목을 즉시 파악하고 날짜 범위 필터로 삭제된 사진이나 파일을 원탭으로 복구하세요.
@@ -532,8 +533,8 @@ NAS 백업과 기기를 비교하여 누락된 항목을 즉시 파악하고 날
 원격 서버 직접 브라우저
 FTP, SFTP, WebDAV 서버 폴더를 직접 탐색하고 선택한 사진과 동영상을 사진 갤러리 또는 파일 앱에 바로 저장하세요.
 
-NAS 호환성, 원본 4K 비디오 & TOFU 보안
-Synology, Nextcloud, ownCloud, TrueNAS, QNAP 완벽 지원, 무손실 대용량 4K 전송, Fast-Skip, SHA-256 무결성 검증 및 iOS Keychain + TOFU 핀닝 보안을 제공합니다.
+NAS 호환성, SSH 키 인증, 원본 4K 비디오 & TOFU 보안
+Synology, Nextcloud, ownCloud, TrueNAS, QNAP 완벽 지원, SFTP 비밀번호 및 SSH 개인 키(OpenSSH & PKCS#8 — Ed25519, RSA, ECDSA) 인증, 무손실 대용량 4K 전송, Fast-Skip, SHA-256 무결성 검증 및 iOS Keychain + TOFU 핀닝 보안을 제공합니다.
 ```
 
 ---
@@ -546,14 +547,14 @@ Synology, Nextcloud, ownCloud, TrueNAS, QNAP 완벽 지원, 무손실 대용량 
   `照片与文件自动备份工具`
 - Keywords (99 karakter):
   `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
-- Promotional Text (78 karakter):
-  `简洁原生界面与智能恢复上线！通过 SFTP、WebDAV 和 FTP 将 iPhone 照片与文件直连备份并恢复至私有 NAS。一次买断。`
-- What's New in This Version (Sürüm 6.7):
+- Promotional Text (96 karakter):
+  `v7.0 全新发布：支持 OpenSSH 与 PKCS#8 SSH 私钥、左滑快捷编辑任务及 13 种语言！通过 SFTP、WebDAV 和 FTP 直连备份恢复私有 NAS，一次买断无订阅。`
+- What's New in This Version (Sürüm 7.0):
 ```text
-- 简洁原生深色界面：3 标签页导航（任务、历史、恢复）、Swift Charts 14 天传输量（MB）柱状图、实时百分比进度以及滑动与长按操作。
-- 智能恢复与差异对比 (Smart Restore)：将服务器备份与设备智能比对，支持按日期范围筛选并一键找回缺失照片或文件。
-- 远程服务器直连浏览器：直接浏览 FTP、SFTP 与 WebDAV 目录，将媒体文件下载至系统相册或“文件”应用。
-- 纯粹一次买断：无订阅、无应用内购买、无传输额度限制。
+- 全面升级 SSH 私钥支持 (SFTP)：完整兼容 Ed25519、RSA 与 ECDSA (P-256/P-384/P-521) 的 OpenSSH、PKCS#8、PKCS#1 与 SEC1 私钥格式，自动规范化 CRLF/PEM 换行并提供清晰的密码短语诊断。
+- 快捷编辑任务：在“任务”列表中向左滑动或长按即可直接修改已保存的备份任务。
+- 新增繁体中文 (繁體中文)：BackupFlow 现已完整支持 13 种语言界面。
+- 焕新欢迎导览与后台 WebDAV 稳定性提升：基于真实原生界面的交互导览、更稳健的后台 WebDAV 认证与自签名 SSL 支持，以及中断任务状态自动恢复。
 ```
 - Description (Açıklama):
 ```text
@@ -567,7 +568,7 @@ BackupFlow 是一款专注于隐私保护的专业级自动备份与恢复应用
 核心特色
 
 简洁原生控制中心
-通过实时传输波形图、交互式历史曲线与协议健康环，在一屏之内掌握所有备份任务状态。
+采用清晰的 3 标签页布局（任务、历史、恢复）、14 天传输量（MB）柱状图、按协议着色的任务列表、实时百分比进度以及左滑/长按快捷编辑操作，一屏掌控所有备份任务。
 
 智能恢复与差异对比
 自动比对服务器归档与本地设备，快速识别缺失或冲突文件，并支持按日期范围一键恢复到相册或“文件”。
@@ -575,34 +576,87 @@ BackupFlow 是一款专注于隐私保护的专业级自动备份与恢复应用
 远程服务器直连浏览器
 自由浏览 FTP、SFTP 或 WebDAV 目录，将选中的照片、视频或文档直接下载保存。
 
-全协议 NAS 兼容、无损 4K 与 TOFU 安全
-支持群晖 Synology、Nextcloud、ownCloud、TrueNAS 与 QNAP；无损传输多 GB 4K 视频，支持 Fast-Skip 秒级跳过、SHA-256 校验与 iOS Keychain + TOFU 指纹固定保护。
+全协议 NAS 兼容、SSH 私钥、无损 4K 与 TOFU 安全
+支持群晖 Synology、Nextcloud、ownCloud、TrueNAS 与 QNAP；支持 SFTP 密码及 SSH 私钥（OpenSSH 与 PKCS#8 — Ed25519、RSA、ECDSA）认证；无损传输多 GB 4K 视频，支持 Fast-Skip 秒级跳过、SHA-256 校验与 iOS Keychain + TOFU 指纹固定保护。
 ```
 
 ---
 
-## 13. Topluluk Tanıtım Metinleri (Reddit & Self-Hosted)
+## 13. Traditional Chinese (zh-Hant)
+
+- App Name (22 karakter):
+  `BackupFlow: NAS與SFTP備份`
+- Subtitle (11 karakter):
+  `相片與檔案自動同步工具`
+- Keywords (99 karakter):
+  `synology,nextcloud,truenas,sftp,owncloud,backup,server,ftp,folder,heic,raw,camera,upload,webdav,nas`
+- Promotional Text (94 karakter):
+  `v7.0 全新推出：完整支援繁體中文、OpenSSH 與 PKCS#8 SSH 私鑰及滑動快速編輯任務！透過 SFTP、WebDAV 與 FTP 直連備份還原個人 NAS，一次買斷免訂閱。`
+- What's New in This Version (Sürüm 7.0):
+```text
+- 新增繁體中文完整在地化介面：BackupFlow 現已原生支援 13 種語言。
+- 全面升級 SSH 私鑰支援 (SFTP)：完整相容 Ed25519、RSA 與 ECDSA (P-256/P-384/P-521) 的 OpenSSH、PKCS#8、PKCS#1 與 SEC1 私鑰格式，自動整理 CRLF/PEM 換行並提供清楚的通行碼診斷訊息。
+- 快速編輯任務：在「任務」清單向左滑動或長按，即可直接修改已儲存的備份任務。
+- 全新歡迎導覽與背景 WebDAV 穩定度提升：呈現真實原生介面預覽的導覽體驗、更可靠的背景 WebDAV 驗證與自簽章 SSL 支援，以及中斷任務的自動狀態復原。
+```
+- Description (Açıklama):
+```text
+告別每個月重複扣款的雲端儲存訂閱費。將 iPhone 與 iPad 上的相片、影片與本機資料夾直接備份至您專屬的 NAS、家用伺服器或私有雲，並在需要時智慧還原。
+
+BackupFlow 是專為 iOS 原生打造、以隱私為核心的自動備份與還原工具，支援透過 SFTP (SSH)、WebDAV (HTTP/HTTPS) 與 FTP 直接連線至您的伺服器，無需經過任何第三方雲端中轉。
+
+一次付費 — 終身買斷
+無訂閱制、無 App 內購買、無隱藏收費，也沒有任何檔案傳輸額度限制。一次購買，永久解鎖完整功能。
+
+核心功能
+
+簡潔原生的備份控制中心
+透過單行狀態摘要、14 天傳輸量（MB）長條圖、依協定區分色彩的任務列、即時百分比進度、滑動／長按快速編輯與清晰的 3 分頁設計（任務、紀錄、還原），輕鬆管理所有備份排程。
+
+智慧還原與差異比對 (Smart Restore)
+將 NAS 或遠端伺服器上的備份與裝置直接比對，立即找出完好、缺少或衝突的項目，並依日期範圍篩選，一鍵找回誤刪的相片與檔案。
+
+遠端伺服器直連瀏覽器
+直接瀏覽 FTP、SFTP 或 WebDAV 伺服器資料夾，將選取的相片、影片或文件直接下載至「照片」圖庫或「檔案」App。
+
+廣泛 NAS 相容性與 SSH 私鑰驗證
+輕鬆連線至 Synology 群暉 NAS、Nextcloud、ownCloud、TrueNAS、QNAP 及任何標準 SFTP、WebDAV 或 FTP 伺服器；支援互動式遠端資料夾選擇，以及 SFTP 密碼與 SSH 私鑰（OpenSSH 與 PKCS#8 — Ed25519、RSA、ECDSA）登入。
+
+原始畫質與多 GB 4K 影片支援
+直接從照片圖庫（包含 iCloud 圖庫項目）備份相片與大容量 4K 影片，不壓縮、不失真。
+
+智慧增量同步、安全策略與 TOFU 防護
+僅上傳新增或變更的檔案（Fast-Skip 秒速略過既有項目），支援選用 SHA-256 雜湊驗證、僅新增／鏡像／封存（.backupflow_archive）三種模式、Dry-Run 模擬預覽、背景自動排程，並以 iOS 鑰匙圈（Keychain）與 SSH/SSL 指紋綁定（TOFU）守護連線安全。
+```
+
+---
+
+## 14. Topluluk Tanıtım Metinleri (Reddit & Self-Hosted)
 
 ### Reddit / r/selfhosted & r/homelab & r/synology (İngilizce)
 
 **Title:**
-BackupFlow 6.7: Native iOS NAS Backup & Smart Restore with Clean SwiftUI Redesign (SFTP, WebDAV, FTP — One-Time Purchase, Zero Subscriptions)
+BackupFlow 7.0: Native iOS NAS Backup & Smart Restore — OpenSSH & PKCS#8 SSH Keys, Quick Task Edit & 13 Languages (SFTP, WebDAV, FTP • $2.99 One-Time Purchase)
 
 **Post Body:**
 Hey r/selfhosted!
 
-BackupFlow **v6.7** is out! I rebuilt the interface around a clean, native SwiftUI design (3-tab navigation: Tasks, History, Restore; a real 14-day MB bar chart in Swift Charts; protocol-colored task rows with live % progress, swipe actions, and long-press schedule controls) and added **Smart Restore & Direct Remote Browsing** for SFTP, WebDAV, and FTP.
+BackupFlow **v7.0** just shipped on the App Store! Driven directly by feedback from homelab and NAS users, this release expands SSH private key compatibility for SFTP, makes task editing effortless, adds Traditional Chinese (`繁體中文`), and hardens background WebDAV transfers.
 
 As always, BackupFlow is a pure **One-Time Purchase ($2.99 Lifetime)**—NO in-app purchases, NO subscriptions, NO ads, and NO telemetry servers.
 
-What's New & Key Highlights in v6.7:
-- **Clean Native Dark UI & 3-Tab Layout:** Single-glance status header, 14-day MB bar chart (Swift Charts), flat task rows with protocol colors (`SFTP`, `WebDAV`, `FTP`), live progress %/speed/ETA, swipe actions, and long-press context menu (Run Now, Pause/Resume Schedule).
-- **Smart Restore & Diff Analysis:** Compare your NAS/server backup against your iPhone library to classify *Intact*, *Missing*, *Ambiguous*, and *Conflicting* files, filter by date range, and recover missing photos/files in one tap.
-- **Direct Remote Server Browser:** Browse FTP, SFTP, and WebDAV folders directly and download selected media straight into your Photos Library or Files app.
-- **Original Quality & Multi-GB 4K Videos:** Transfers photos and multi-GB 4K videos (including iCloud assets) without compression, plus Fast-Skip and optional SHA-256 integrity verification.
-- **Safe Deletion Policies & Background Sync:** Append-Only default, Photo-safe Mirror mode, Archive mode (`.backupflow_archive`), Dry-Run preview, and background URLSession transfers for WebDAV.
-- **Local-First Security:** Passwords live in the iOS Keychain with TOFU SSH Host Key & SSL Certificate Pinning. Data travels directly from your device to your server.
+What's New in v7.0:
+- **Expanded SSH Private Key Support (SFTP):** Full support for OpenSSH, PKCS#8 (`BEGIN PRIVATE KEY`), PKCS#1, and SEC1 keys across **Ed25519, RSA, and ECDSA (P-256 / P-384 / P-521)**, automatic CRLF/PEM cleanup when pasting keys on iOS, and clear passphrase/cipher error diagnostics.
+- **One-Swipe & Long-Press Task Editing:** Edit any saved backup task directly from the Tasks tab via trailing swipe or the long-press context menu.
+- **13 Native Languages:** Added full Traditional Chinese (`繁體中文`) localization alongside English, Turkish, German, French, Spanish, Portuguese, Russian, Arabic, Hindi, Japanese, Korean, and Simplified Chinese.
+- **Redesigned Native Welcome Tour & Background WebDAV Reliability:** Updated onboarding built from the real SwiftUI components, improved background `URLSession` WebDAV auth & self-signed SSL handling, and automatic recovery if iOS suspends or interrupts an active run.
+
+Core Highlights:
+- **Clean Native Dark UI & 3-Tab Layout:** Single-glance status header, 14-day MB bar chart (Swift Charts), protocol-colored task rows (`SFTP`, `WebDAV`, `FTP`), and live progress % / speed / ETA.
+- **Smart Restore & Diff Analysis:** Compare your NAS/server backup against your iPhone library to spot *Intact*, *Missing*, or *Conflicting* files, filter by date range, and recover missing photos/files in one tap.
+- **Direct Remote Server Browser:** Browse FTP, SFTP, and WebDAV directories and download selected media straight into your Photos Library or Files app.
+- **Original Quality & Safe Policies:** Transfers photos and multi-GB 4K videos (including iCloud assets) unmodified, with Fast-Skip, optional SHA-256 verification, Append-Only default, Photo-safe Mirror mode, `.backupflow_archive`, and Keychain + TOFU SSH/SSL pinning.
 
 App Store: https://apps.apple.com/app/id6753620051
 
-Feedback, bug reports, and protocol questions are very welcome!
+Feedback, bug reports, and protocol/NAS questions are always welcome!

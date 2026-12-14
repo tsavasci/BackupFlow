@@ -24,28 +24,44 @@ function initI18n() {
   const STORAGE_KEY = "bf_lang";
   const codes = languages.map((l) => l.code);
 
+  const normalizeLanguage = (raw) => {
+    if (!raw) return null;
+    const cleaned = String(raw).trim().replace(/_/g, "-").toLowerCase();
+    const exact = codes.find((c) => c.toLowerCase() === cleaned);
+    if (exact) return exact;
+    if (
+      cleaned.startsWith("zh-hant") ||
+      cleaned.startsWith("zh-tw") ||
+      cleaned.startsWith("zh-hk") ||
+      cleaned.startsWith("zh-mo")
+    ) {
+      if (codes.includes("zh-Hant")) return "zh-Hant";
+    }
+    const short = cleaned.slice(0, 2);
+    return codes.includes(short) ? short : null;
+  };
+
   const detectInitialLanguage = () => {
     try {
-      const urlLang = new URLSearchParams(window.location.search)
-        .get("lang")
-        ?.slice(0, 2)
-        .toLowerCase();
-      if (urlLang && codes.includes(urlLang)) return urlLang;
+      const urlLang = normalizeLanguage(
+        new URLSearchParams(window.location.search).get("lang"),
+      );
+      if (urlLang) return urlLang;
     } catch (e) {
       /* URLSearchParams unavailable */
     }
 
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && codes.includes(saved)) return saved;
+      const saved = normalizeLanguage(localStorage.getItem(STORAGE_KEY));
+      if (saved) return saved;
     } catch (e) {
       /* localStorage unavailable */
     }
 
     const browserLangs = navigator.languages || [navigator.language || "en"];
     for (const bl of browserLangs) {
-      const short = bl.slice(0, 2).toLowerCase();
-      if (codes.includes(short)) return short;
+      const matched = normalizeLanguage(bl);
+      if (matched) return matched;
     }
     return "en";
   };
@@ -93,6 +109,7 @@ function initI18n() {
   const langMenu = document.getElementById("lang-menu");
   const langSwitcher = document.getElementById("lang-switcher");
   const currentCode = document.getElementById("lang-current-code");
+  const currentFlag = document.getElementById("lang-current-flag");
 
   const closeLangMenu = () => {
     if (!langMenu || !langToggle) return;
@@ -106,7 +123,9 @@ function initI18n() {
     document.documentElement.dir = meta.dir || "ltr";
     applyTranslations(meta.code);
 
-    if (currentCode) currentCode.textContent = meta.code.toUpperCase();
+    if (currentCode)
+      currentCode.textContent = meta.shortCode || meta.code.toUpperCase();
+    if (currentFlag && meta.flag) currentFlag.textContent = meta.flag;
 
     langMenu?.querySelectorAll("[data-lang-code]").forEach((btn) => {
       const isActive = btn.getAttribute("data-lang-code") === meta.code;
@@ -139,7 +158,7 @@ function initI18n() {
       button.setAttribute("role", "option");
       button.setAttribute("data-lang-code", lang.code);
       button.className = "lang-option";
-      button.innerHTML = `<span class="lang-name">${lang.name}</span><span class="lang-option-code">${lang.code.toUpperCase()}</span>`;
+      button.innerHTML = `<span class="lang-name">${lang.name}</span><span class="lang-option-code">${lang.shortCode || lang.code.toUpperCase()}</span>`;
       button.addEventListener("click", () => {
         setLanguage(lang.code);
         closeLangMenu();
