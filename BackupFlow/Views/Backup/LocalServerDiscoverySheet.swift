@@ -305,21 +305,77 @@ struct LocalServerDiscoverySheet: View {
     @ViewBuilder
     private func endpointBadgeContent(for endpoint: DiscoveredEndpoint) -> some View {
         let color = protocolColor(for: endpoint.target)
-        HStack(spacing: 8) {
-            Image(systemName: endpoint.target.iconName)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 18)
-                .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            // Single-line compact layout when label + capsules fit without truncation
+            HStack(spacing: 8) {
+                Image(systemName: endpoint.target.iconName)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 18)
+                    .accessibilityHidden(true)
 
-            Text(endpointPrimaryLabel(for: endpoint))
-                .font(.footnote.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.primary)
-                .lineLimit(1)
+                Text(endpointPrimaryLabel(for: endpoint))
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: true, vertical: false)
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
+                endpointStatusCapsules(for: endpoint)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+
+            // Two-line wrapped layout when subpath + verification/TLS capsules exceed narrow portrait width
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: endpoint.target.iconName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(color)
+                        .frame(width: 18)
+                        .accessibilityHidden(true)
+
+                    Text(endpointPrimaryLabel(for: endpoint))
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+
+                    Spacer(minLength: 4)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+
+                HStack(spacing: 6) {
+                    endpointStatusCapsules(for: endpoint)
+                }
+                .padding(.leading, 26)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.small, style: .continuous)
+                .fill(color.opacity(0.10))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.small, style: .continuous)
+                .strokeBorder(color.opacity(0.28), lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    private func endpointStatusCapsules(for endpoint: DiscoveredEndpoint) -> some View {
+        HStack(spacing: 6) {
             confidenceBadge(for: endpoint)
 
             if endpoint.tlsStatus == .untrustedSelfSigned {
@@ -335,22 +391,7 @@ struct LocalServerDiscoverySheet: View {
                     color: DesignSystem.Colors.error
                 )
             }
-
-            Image(systemName: "chevron.right")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.small, style: .continuous)
-                .fill(color.opacity(0.10))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignSystem.CornerRadius.small, style: .continuous)
-                .strokeBorder(color.opacity(0.28), lineWidth: 1)
-        )
     }
 
     private func endpointPrimaryLabel(for endpoint: DiscoveredEndpoint) -> String {

@@ -625,4 +625,9 @@ final class LocalServerDiscoveryTests: XCTestCase {
         let closed = await flag.didClose
         XCTAssertTrue(closed)
     }
+
+    func testTCPPortSweeperLiveConnectorHandlesClosedPortWithoutUnconnectedPathSpam() async {
+        let outcome = await TCPPortSweeper.liveConnector("127.0.0.1", 65431, 0.2)
+        XCTAssertEqual(outcome, .closedOrTimeout)
+    }
 }

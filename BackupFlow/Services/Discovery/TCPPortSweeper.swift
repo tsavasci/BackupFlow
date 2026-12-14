@@ -100,6 +100,10 @@ struct TCPPortSweeper: Sendable {
         }
     }
 
+    private static let serialQueues: [DispatchQueue] = (0..<8).map { index in
+        DispatchQueue(label: "com.backupflow.discovery.tcp.\(index)")
+    }
+
     static let liveConnector: TCPPortConnector = { host, port, timeout in
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {
             return .closedOrTimeout
@@ -119,7 +123,8 @@ struct TCPPortSweeper: Sendable {
         }
 
         let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
-        let queue = DispatchQueue(label: "com.backupflow.discovery.tcp", attributes: .concurrent)
+        let queueIndex = abs(host.hashValue ^ port) % serialQueues.count
+        let queue = serialQueues[queueIndex]
 
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -128,16 +133,20 @@ struct TCPPortSweeper: Sendable {
                 @Sendable func finish(_ outcome: TCPConnectOutcome) {
                     guard gate.claim() else { return }
                     connection.stateUpdateHandler = nil
+                    connection.pathUpdateHandler = nil
                     connection.cancel()
                     continuation.resume(returning: outcome)
                 }
 
-                connection.stateUpdateHandler = { state in
-                    if connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
+                // Observe pathUpdateHandler instead of querying connection.currentPath on an
+                // unconnected NWConnection (which spams nw_connection_copy_* warnings to console).
+                connection.pathUpdateHandler = { path in
+                    if path.unsatisfiedReason == .localNetworkDenied {
                         finish(.localNetworkDenied)
-                        return
                     }
+                }
 
+                connection.stateUpdateHandler = { state in
                     switch state {
                     case .ready:
                         finish(.open)
