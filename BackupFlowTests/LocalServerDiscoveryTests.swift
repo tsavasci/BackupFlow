@@ -122,4 +122,127 @@ final class LocalServerDiscoveryTests: XCTestCase {
             Set(["_ftp._tcp", "_sftp-ssh._tcp", "_ssh._tcp", "_webdav._tcp", "_webdavs._tcp"])
         )
     }
+
+    func testDiscoveryAggregatorMergesLateBonjourResolutionAndUpgradesProbableSFTP() async throws {
+        // Review Focus #4
+        let aggregator = DiscoveryAggregator()
+
+        // 1. Unresolved Bonjour _sftp-ssh._tcp arrives first (no IP yet)
+        let unresolvedEndpoint = DiscoveredEndpoint(
+            id: "sftp-22",
+            target: .sftp,
+            host: "DiskStation.local",
+            port: 22,
+            usesHTTPS: false,
+            webdavPath: "/",
+            confidence: .bonjour,
+            isProbableSFTP: false,
+            tlsStatus: .notApplicable,
+            bonjourServiceType: "_sftp-ssh._tcp"
+        )
+        var hosts = await aggregator.upsertBonjour(
+            serviceID: "_sftp-ssh._tcp|DiskStation|local.",
+            displayName: "DiskStation",
+            hostname: "DiskStation.local",
+            resolvedIPv4: nil,
+            endpoint: unresolvedEndpoint
+        )
+        XCTAssertEqual(hosts.count, 1)
+
+        // 2. Active probe finds 192.168.1.50:22 (SSH banner -> isProbableSFTP = true) and :5006 (/webdav, self-signed)
+        _ = await aggregator.upsertProbeEndpoint(
+            ipAddress: "192.168.1.50",
+            endpoint: DiscoveredEndpoint(
+                id: "probe-sftp-22",
+                target: .sftp,
+                host: "192.168.1.50",
+                port: 22,
+                usesHTTPS: false,
+                webdavPath: "/",
+                confidence: .probeVerified,
+                isProbableSFTP: true,
+                tlsStatus: .notApplicable,
+                bonjourServiceType: nil
+            )
+        )
+        hosts = await aggregator.upsertProbeEndpoint(
+            ipAddress: "192.168.1.50",
+            endpoint: DiscoveredEndpoint(
+                id: "probe-webdav-5006",
+                target: .webdav,
+                host: "192.168.1.50",
+                port: 5006,
+                usesHTTPS: true,
+                webdavPath: "/webdav",
+                confidence: .probeVerified,
+                isProbableSFTP: false,
+                tlsStatus: .untrustedSelfSigned,
+                bonjourServiceType: nil
+            )
+        )
+        XCTAssertEqual(hosts.count, 2) // Still separate until Bonjour resolves IP
+
+        // 3. Bonjour resolves DiskStation -> 192.168.1.50:22 (plus _ssh._tcp also arrives on same IP)
+        _ = await aggregator.upsertBonjour(
+            serviceID: "_ssh._tcp|DiskStation|local.",
+            displayName: "DiskStation",
+            hostname: "DiskStation.local",
+            resolvedIPv4: "192.168.1.50",
+            endpoint: DiscoveredEndpoint(
+                id: "ssh-22",
+                target: .sftp,
+                host: "192.168.1.50",
+                port: 22,
+                usesHTTPS: false,
+                webdavPath: "/",
+                confidence: .bonjour,
+                isProbableSFTP: true,
+                tlsStatus: .notApplicable,
+                bonjourServiceType: "_ssh._tcp"
+            )
+        )
+        hosts = await aggregator.upsertBonjour(
+            serviceID: "_sftp-ssh._tcp|DiskStation|local.",
+            displayName: "DiskStation",
+            hostname: "DiskStation.local",
+            resolvedIPv4: "192.168.1.50",
+            endpoint: DiscoveredEndpoint(
+                id: "sftp-22",
+                target: .sftp,
+                host: "192.168.1.50",
+                port: 22,
+                usesHTTPS: false,
+                webdavPath: "/",
+                confidence: .bonjour,
+                isProbableSFTP: false,
+                tlsStatus: .notApplicable,
+                bonjourServiceType: "_sftp-ssh._tcp"
+            )
+        )
+
+        // Merged into a single host row with friendly name "DiskStation", IP 192.168.1.50, 2 endpoints (:22, :5006)
+        XCTAssertEqual(hosts.count, 1)
+        let merged = hosts[0]
+        XCTAssertEqual(merged.displayName, "DiskStation")
+        XCTAssertEqual(merged.ipAddress, "192.168.1.50")
+        XCTAssertEqual(merged.endpoints.count, 2)
+        let sftpEndpoint = try XCTUnwrap(merged.endpoints.first { $0.target == .sftp })
+        XCTAssertEqual(sftpEndpoint.confidence, .bonjour)
+        XCTAssertFalse(sftpEndpoint.isProbableSFTP) // _sftp-ssh._tcp overrides _ssh._tcp / banner probable flag
+    }
+
+    func testDiscoveryAggregatorRanksConfidenceTiersAndFiltersPortOpenOnly() async {
+        let aggregator = DiscoveryAggregator()
+        _ = await aggregator.upsertProbeEndpoint(
+            ipAddress: "192.168.1.1",
+            endpoint: DiscoveredEndpoint(id: "router-80", target: .webdav, host: "192.168.1.1", port: 80, usesHTTPS: false, webdavPath: "/", confidence: .portOpenOnly, isProbableSFTP: false, tlsStatus: .notApplicable, bonjourServiceType: nil)
+        )
+        let hosts = await aggregator.upsertProbeEndpoint(
+            ipAddress: "192.168.1.20",
+            endpoint: DiscoveredEndpoint(id: "ftp-21", target: .ftp, host: "192.168.1.20", port: 21, usesHTTPS: false, webdavPath: "/", confidence: .probeVerified, isProbableSFTP: false, tlsStatus: .notApplicable, bonjourServiceType: nil)
+        )
+        XCTAssertEqual(hosts.map(\.ipAddress), ["192.168.1.20", "192.168.1.1"])
+        XCTAssertTrue(hosts[1].visibleEndpoints(includeUnverified: false).isEmpty)
+        XCTAssertEqual(hosts[1].visibleEndpoints(includeUnverified: true).count, 1)
+    }
 }
