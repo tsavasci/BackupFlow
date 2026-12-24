@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-enum WebDAVCertificateError: LocalizedError, Equatable, Sendable {
+nonisolated enum WebDAVCertificateError: LocalizedError, Equatable, Sendable {
     case changedCertificate(host: String, port: Int)
     case keychainFailure(OSStatus)
 
@@ -16,7 +16,7 @@ enum WebDAVCertificateError: LocalizedError, Equatable, Sendable {
     }
 }
 
-final class WebDAVCertificateStore: @unchecked Sendable {
+nonisolated final class WebDAVCertificateStore: @unchecked Sendable {
     static let shared = WebDAVCertificateStore()
 
     private let service = "tamersavasci.BackupFlow.webdav-certificates"

@@ -404,16 +404,17 @@ final class WebDAVService: NSObject, FileProviderDelegate {
         let evaluator = self.serverTrustEvaluator
         if let providerDelegate = provider.session.delegate as? SessionDelegate {
             providerDelegate.serverTrustValidator = { [weak self] serverTrust, challengeHost, challengePort in
+                let service = self
                 let decision = evaluator.evaluateConnectionTrust(
                     serverTrust,
                     host: challengeHost,
                     port: challengePort,
                     onNewPin: { fingerprint in
-                        self?.recordPinnedCertificateFingerprint(fingerprint)
+                        service?.recordPinnedCertificateFingerprint(fingerprint)
                     }
                 )
                 if let certError = decision.error {
-                    self?.recordCertificateError(certError)
+                    service?.recordCertificateError(certError)
                 }
                 let trustCred = decision.useServerTrustCredential ? URLCredential(trust: serverTrust) : nil
                 return (decision.disposition, trustCred)

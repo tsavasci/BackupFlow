@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-enum TCPConnectOutcome: Sendable, Equatable {
+nonisolated enum TCPConnectOutcome: Sendable, Equatable {
     case open
     case closedOrTimeout
     case localNetworkDenied
@@ -9,8 +9,8 @@ enum TCPConnectOutcome: Sendable, Equatable {
 
 typealias TCPPortConnector = @Sendable (_ host: String, _ port: Int, _ timeout: TimeInterval) async -> TCPConnectOutcome
 
-struct TCPPortSweeper: Sendable {
-    static let defaultPorts = [21, 22, 80, 443, 8080, 5005, 5006]
+nonisolated struct TCPPortSweeper: Sendable {
+    static let defaultPorts = [21, 22, 80, 443, 2022, 2121, 2222, 5005, 5006, 8080]
 
     let ports: [Int]
     let maxConcurrency: Int
@@ -20,7 +20,7 @@ struct TCPPortSweeper: Sendable {
     init(
         ports: [Int] = Self.defaultPorts,
         maxConcurrency: Int = 80,
-        timeout: TimeInterval = 0.4,
+        timeout: TimeInterval = 0.55,
         connector: @escaping TCPPortConnector = Self.liveConnector
     ) {
         self.ports = ports
@@ -35,12 +35,22 @@ struct TCPPortSweeper: Sendable {
         onOpenPort: @escaping @Sendable (_ ip: String, _ port: Int) async -> Void,
         onPermissionDenied: @escaping @Sendable () async -> Void
     ) async {
+        // Interleave ports across chunks of hosts (rather than firing all 10 ports at a single IP in the
+        // same microsecond) so home routers' per-IP SYN-flood rate limiters never drop open ports,
+        // while keeping priority hosts (.1, .2, .10, .50, .100, neighbors) in the very first wave.
         var targets: [(host: String, port: Int)] = []
         targets.reserveCapacity(hosts.count * ports.count)
-        for host in hosts {
+        let hostChunkSize = max(32, maxConcurrency)
+        var start = 0
+        while start < hosts.count {
+            let end = min(start + hostChunkSize, hosts.count)
+            let chunk = hosts[start..<end]
             for port in ports {
-                targets.append((host, port))
+                for host in chunk {
+                    targets.append((host, port))
+                }
             }
+            start = end
         }
 
         let total = targets.count
@@ -109,7 +119,7 @@ struct TCPPortSweeper: Sendable {
             return .closedOrTimeout
         }
 
-        final class SingleResumeGate: @unchecked Sendable {
+        nonisolated final class SingleResumeGate: @unchecked Sendable {
             private let lock = NSLock()
             private var resumed = false
 

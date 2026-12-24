@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-struct WebDAVTrustDecision: Sendable, Equatable {
+nonisolated struct WebDAVTrustDecision: Sendable, Equatable {
     let disposition: URLSession.AuthChallengeDisposition
     let useServerTrustCredential: Bool
     let fingerprint: String?
@@ -11,14 +11,14 @@ struct WebDAVTrustDecision: Sendable, Equatable {
     let error: WebDAVCertificateError?
 }
 
-enum WebDAVProbeTLSInspection: Sendable, Equatable {
+nonisolated enum WebDAVProbeTLSInspection: Sendable, Equatable {
     case trustedCA
     case pinnedTOFU(fingerprint: String)
     case untrustedSelfSigned(fingerprint: String)
     case certificateMismatch(fingerprint: String)
 }
 
-final class WebDAVServerTrustEvaluator: Sendable {
+nonisolated final class WebDAVServerTrustEvaluator: Sendable {
     private let store: WebDAVCertificateStore
     private let systemTrustEvaluator: @Sendable (SecTrust) -> Bool
 
@@ -153,7 +153,7 @@ final class WebDAVServerTrustEvaluator: Sendable {
     }
 }
 
-final class WebDAVForegroundTrustSessionDelegate: NSObject, URLSessionDelegate, URLSessionTaskDelegate {
+nonisolated final class WebDAVForegroundTrustSessionDelegate: NSObject, URLSessionDelegate, URLSessionTaskDelegate {
     private let evaluator: WebDAVServerTrustEvaluator
     private let credential: URLCredential?
     private let onNewPin: (@Sendable (String) -> Void)?

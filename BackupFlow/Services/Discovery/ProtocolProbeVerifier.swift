@@ -1,7 +1,8 @@
 import Foundation
 import Network
+import Security
 
-struct WebDAVHTTPProbeResponse: Sendable {
+nonisolated struct WebDAVHTTPProbeResponse: Sendable {
     let statusCode: Int
     let headers: [String: String]
     let tlsStatus: DiscoveryTLSTrustStatus
@@ -12,13 +13,48 @@ struct WebDAVHTTPProbeResponse: Sendable {
     }
 }
 
-protocol ProtocolProbeTransport: Sendable {
+nonisolated protocol ProtocolProbeTransport: Sendable {
     func readGreetingBanner(host: String, port: Int, maxBytes: Int, timeout: TimeInterval) async -> String?
     func sendHTTPProbe(method: String, url: URL, headers: [String: String], timeout: TimeInterval) async -> WebDAVHTTPProbeResponse?
+    func sendVirtualHostHTTPProbe(
+        ip: String,
+        port: Int,
+        usesHTTPS: Bool,
+        virtualHost: String,
+        method: String,
+        path: String,
+        headers: [String: String],
+        timeout: TimeInterval
+    ) async -> WebDAVHTTPProbeResponse?
 }
 
-final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unchecked Sendable {
-    private final class DelegateHandler: NSObject, URLSessionDelegate, URLSessionTaskDelegate, @unchecked Sendable {
+nonisolated extension ProtocolProbeTransport {
+    func sendVirtualHostHTTPProbe(
+        ip: String,
+        port: Int,
+        usesHTTPS: Bool,
+        virtualHost: String,
+        method: String,
+        path: String,
+        headers: [String: String],
+        timeout: TimeInterval
+    ) async -> WebDAVHTTPProbeResponse? {
+        var components = URLComponents()
+        components.scheme = usesHTTPS ? "https" : "http"
+        components.host = virtualHost == "my.keenetic.net" ? ip : virtualHost
+        if (usesHTTPS && port != 443) || (!usesHTTPS && port != 80) {
+            components.port = port
+        }
+        components.path = path.hasPrefix("/") ? path : "/\(path)"
+        guard let url = components.url else { return nil }
+        var merged = headers
+        merged["Host"] = virtualHost
+        return await sendHTTPProbe(method: method, url: url, headers: merged, timeout: timeout)
+    }
+}
+
+nonisolated final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unchecked Sendable {
+    private nonisolated final class DelegateHandler: NSObject, URLSessionDelegate, URLSessionTaskDelegate, @unchecked Sendable {
         private let evaluator = WebDAVServerTrustEvaluator()
         private let lock = NSLock()
         private var tlsStatusByTaskID: [Int: DiscoveryTLSTrustStatus] = [:]
@@ -133,7 +169,7 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
             return nil
         }
 
-        final class BannerGate: @unchecked Sendable {
+        nonisolated final class BannerGate: @unchecked Sendable {
             private let lock = NSLock()
             private var resumed = false
 
@@ -250,9 +286,196 @@ final class LiveProtocolProbeTransport: NSObject, ProtocolProbeTransport, @unche
             toCancel?.cancel()
         }
     }
+
+    func sendVirtualHostHTTPProbe(
+        ip: String,
+        port: Int,
+        usesHTTPS: Bool,
+        virtualHost: String,
+        method: String,
+        path: String,
+        headers: [String: String],
+        timeout: TimeInterval
+    ) async -> WebDAVHTTPProbeResponse? {
+        guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {
+            return nil
+        }
+
+        let queue = DispatchQueue(label: "com.backupflow.discovery.sni")
+        let evaluator = WebDAVServerTrustEvaluator()
+
+        nonisolated final class ProbeBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var resumed = false
+            private var tlsStatus: DiscoveryTLSTrustStatus
+            private var buffer = Data()
+
+            init(isHTTPS: Bool) {
+                self.tlsStatus = isHTTPS ? .trusted : .notApplicable
+            }
+
+            func claimResume() -> Bool {
+                lock.lock()
+                defer { lock.unlock() }
+                guard !resumed else { return false }
+                resumed = true
+                return true
+            }
+
+            func setTLSStatus(_ status: DiscoveryTLSTrustStatus) {
+                lock.lock()
+                tlsStatus = status
+                lock.unlock()
+            }
+
+            func currentTLSStatus() -> DiscoveryTLSTrustStatus {
+                lock.lock()
+                defer { lock.unlock() }
+                return tlsStatus
+            }
+
+            func appendAndCheckHeadersComplete(_ chunk: Data) -> Data? {
+                lock.lock()
+                defer { lock.unlock() }
+                buffer.append(chunk)
+                if buffer.range(of: Data("\r\n\r\n".utf8)) != nil || buffer.count >= 16_384 {
+                    return buffer
+                }
+                return nil
+            }
+
+            func snapshotBuffer() -> Data {
+                lock.lock()
+                defer { lock.unlock() }
+                return buffer
+            }
+        }
+
+        let box = ProbeBox(isHTTPS: usesHTTPS)
+        let parameters: NWParameters
+        if usesHTTPS {
+            let tlsOptions = NWProtocolTLS.Options()
+            sec_protocol_options_set_tls_server_name(tlsOptions.securityProtocolOptions, virtualHost)
+            sec_protocol_options_set_verify_block(
+                tlsOptions.securityProtocolOptions,
+                { _, secTrustRef, complete in
+                    let secTrust = sec_trust_copy_ref(secTrustRef).takeRetainedValue()
+                    let inspection = evaluator.inspectDiscoveryProbeTrust(
+                        secTrust,
+                        host: virtualHost,
+                        port: port
+                    )
+                    box.setTLSStatus(DiscoveryTLSTrustStatus(probeInspection: inspection))
+                    complete(true)
+                },
+                queue
+            )
+            parameters = NWParameters(tls: tlsOptions, tcp: NWProtocolTCP.Options())
+        } else {
+            parameters = .tcp
+        }
+
+        let connection = NWConnection(host: NWEndpoint.Host(ip), port: nwPort, using: parameters)
+        let normalizedPath = path.hasPrefix("/") ? path : "/\(path)"
+        let hostHeaderValue = ((usesHTTPS && port == 443) || (!usesHTTPS && port == 80))
+            ? virtualHost
+            : "\(virtualHost):\(port)"
+
+        var rawLines = [
+            "\(method) \(normalizedPath) HTTP/1.1",
+            "Host: \(hostHeaderValue)",
+            "User-Agent: BackupFlow-Discovery/1.0",
+            "Connection: close",
+            "Content-Length: 0"
+        ]
+        for (k, v) in headers where k.lowercased() != "host" {
+            rawLines.append("\(k): \(v)")
+        }
+        let rawRequest = Data((rawLines.joined(separator: "\r\n") + "\r\n\r\n").utf8)
+
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                @Sendable func finish(_ data: Data?) {
+                    guard box.claimResume() else { return }
+                    connection.stateUpdateHandler = nil
+                    connection.cancel()
+                    guard let data,
+                          let parsed = Self.parseHTTPHead(from: data, tlsStatus: box.currentTLSStatus()) else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: parsed)
+                }
+
+                @Sendable func readNext() {
+                    connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { chunk, _, isComplete, error in
+                        if let chunk, !chunk.isEmpty {
+                            if let full = box.appendAndCheckHeadersComplete(chunk) {
+                                finish(full)
+                                return
+                            }
+                        }
+                        if isComplete || error != nil {
+                            let snap = box.snapshotBuffer()
+                            finish(snap.isEmpty ? nil : snap)
+                            return
+                        }
+                        readNext()
+                    }
+                }
+
+                connection.stateUpdateHandler = { state in
+                    switch state {
+                    case .ready:
+                        connection.send(content: rawRequest, completion: .contentProcessed { sendError in
+                            if sendError != nil {
+                                finish(nil)
+                                return
+                            }
+                            readNext()
+                        })
+                    case .failed, .cancelled:
+                        finish(nil)
+                    default:
+                        break
+                    }
+                }
+
+                connection.start(queue: queue)
+                queue.asyncAfter(deadline: .now() + timeout) {
+                    let snap = box.snapshotBuffer()
+                    finish(snap.isEmpty ? nil : snap)
+                }
+            }
+        } onCancel: {
+            connection.cancel()
+        }
+    }
+
+    private static func parseHTTPHead(from data: Data, tlsStatus: DiscoveryTLSTrustStatus) -> WebDAVHTTPProbeResponse? {
+        let headEnd = data.range(of: Data("\r\n\r\n".utf8))?.lowerBound ?? data.endIndex
+        let text = String(decoding: data[..<headEnd], as: UTF8.self)
+        let lines = text.components(separatedBy: "\r\n")
+        guard let statusLine = lines.first else { return nil }
+        let parts = statusLine.split(separator: " ", maxSplits: 2)
+        guard parts.count >= 2, parts[0].hasPrefix("HTTP/"), let code = Int(parts[1]) else {
+            return nil
+        }
+
+        var headers: [String: String] = [:]
+        for line in lines.dropFirst() {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            if !key.isEmpty {
+                headers[key] = value
+            }
+        }
+        return WebDAVHTTPProbeResponse(statusCode: code, headers: headers, tlsStatus: tlsStatus)
+    }
 }
 
-struct ProtocolProbeVerifier: Sendable {
+nonisolated struct ProtocolProbeVerifier: Sendable {
     static let candidateWebDAVPaths = [
         "/",
         "/webdav",
@@ -274,9 +497,9 @@ struct ProtocolProbeVerifier: Sendable {
 
     func verify(ip: String, port: Int) async -> DiscoveredEndpoint {
         switch port {
-        case 21:
+        case 21, 2121:
             return await verifyFTP(ip: ip, port: port)
-        case 22:
+        case 22, 2022, 2222:
             return await verifySSH(ip: ip, port: port)
         default:
             return await verifyWebDAV(ip: ip, port: port)
@@ -333,14 +556,230 @@ struct ProtocolProbeVerifier: Sendable {
 
     private func verifyWebDAV(ip: String, port: Int) async -> DiscoveredEndpoint {
         let usesHTTPS = (port == 443 || port == 5006)
-        let scheme = usesHTTPS ? "https" : "http"
+        let direct = await probeWebDAVHost(
+            host: ip,
+            port: port,
+            usesHTTPS: usesHTTPS,
+            preservesHostname: false
+        )
+        if direct.endpoint.confidence >= .probeVerified {
+            return direct.endpoint
+        }
 
+        // Keenetic OS routers (Ndm-Sysmode header on :80) serve WebDAV exclusively over their
+        // KeenDNS SNI domain (revealed via 302 Location when queried with Host: my.keenetic.net).
+        if port == 80,
+           direct.rootOptionsResponse?.headerValue(for: "Ndm-Sysmode") != nil,
+           let redirectResp = await transport.sendVirtualHostHTTPProbe(
+               ip: ip,
+               port: 80,
+               usesHTTPS: false,
+               virtualHost: "my.keenetic.net",
+               method: "OPTIONS",
+               path: "/webdav/",
+               headers: [:],
+               timeout: timeout
+           ),
+           let location = redirectResp.headerValue(for: "Location"),
+           let locationURL = URL(string: location),
+           locationURL.scheme?.lowercased() == "https",
+           let sniHost = locationURL.host?.lowercased(),
+           Self.isKeenDNSHostname(sniHost) {
+            let sniPort = locationURL.port ?? 443
+            let sniResult = await probeVirtualHostWebDAV(
+                ip: ip,
+                virtualHost: sniHost,
+                port: sniPort,
+                usesHTTPS: true
+            )
+            if sniResult.confidence >= .probeVerified {
+                return sniResult
+            }
+        }
+
+        return direct.endpoint
+    }
+
+    private func probeVirtualHostWebDAV(
+        ip: String,
+        virtualHost: String,
+        port: Int,
+        usesHTTPS: Bool
+    ) async -> DiscoveredEndpoint {
         var firstWeakMatch: (path: String, tls: DiscoveryTLSTrustStatus)?
         var observedTLS: DiscoveryTLSTrustStatus = .notApplicable
 
         for candidatePath in Self.candidateWebDAVPaths {
             if Task.isCancelled { break }
-            guard let url = makeURL(scheme: scheme, host: ip, port: port, path: candidatePath) else {
+
+            guard let optionsResp = await transport.sendVirtualHostHTTPProbe(
+                ip: ip,
+                port: port,
+                usesHTTPS: usesHTTPS,
+                virtualHost: virtualHost,
+                method: "OPTIONS",
+                path: candidatePath,
+                headers: [:],
+                timeout: timeout
+            ) else {
+                break
+            }
+            observedTLS = max(observedTLS, optionsResp.tlsStatus)
+
+            if Self.hasDAVHeader(optionsResp) {
+                if candidatePath == "/" {
+                    if let confirmResp = await transport.sendVirtualHostHTTPProbe(
+                        ip: ip,
+                        port: port,
+                        usesHTTPS: usesHTTPS,
+                        virtualHost: virtualHost,
+                        method: "PROPFIND",
+                        path: candidatePath,
+                        headers: ["Depth": "0"],
+                        timeout: timeout
+                    ) {
+                        observedTLS = max(observedTLS, confirmResp.tlsStatus)
+                        if confirmResp.statusCode == 404 || confirmResp.statusCode == 405 {
+                            continue
+                        }
+                    }
+                }
+                return DiscoveredEndpoint(
+                    id: "\(virtualHost)|WebDAV|\(port)",
+                    target: .webdav,
+                    host: virtualHost,
+                    port: port,
+                    usesHTTPS: usesHTTPS,
+                    webdavPath: candidatePath,
+                    confidence: .probeVerified,
+                    isProbableSFTP: false,
+                    tlsStatus: observedTLS,
+                    preservesHostname: true
+                )
+            }
+
+            if candidatePath != "/" && optionsResp.statusCode == 404 {
+                continue
+            }
+
+            let optionsWWWAuth = optionsResp.headerValue(for: "WWW-Authenticate")?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if candidatePath != "/", firstWeakMatch == nil, optionsResp.statusCode == 401, !optionsWWWAuth.isEmpty {
+                return DiscoveredEndpoint(
+                    id: "\(virtualHost)|WebDAV|\(port)",
+                    target: .webdav,
+                    host: virtualHost,
+                    port: port,
+                    usesHTTPS: usesHTTPS,
+                    webdavPath: candidatePath,
+                    confidence: .probeVerified,
+                    isProbableSFTP: false,
+                    tlsStatus: observedTLS,
+                    preservesHostname: true
+                )
+            }
+
+            if candidatePath != "/", firstWeakMatch != nil, optionsResp.statusCode == 401 {
+                break
+            }
+
+            if let propfindResp = await transport.sendVirtualHostHTTPProbe(
+                ip: ip,
+                port: port,
+                usesHTTPS: usesHTTPS,
+                virtualHost: virtualHost,
+                method: "PROPFIND",
+                path: candidatePath,
+                headers: ["Depth": "0"],
+                timeout: timeout
+            ) {
+                observedTLS = max(observedTLS, propfindResp.tlsStatus)
+                if propfindResp.statusCode == 207 || Self.hasDAVHeader(propfindResp) {
+                    return DiscoveredEndpoint(
+                        id: "\(virtualHost)|WebDAV|\(port)",
+                        target: .webdav,
+                        host: virtualHost,
+                        port: port,
+                        usesHTTPS: usesHTTPS,
+                        webdavPath: candidatePath,
+                        confidence: .probeVerified,
+                        isProbableSFTP: false,
+                        tlsStatus: observedTLS,
+                        preservesHostname: true
+                    )
+                }
+
+                let wwwAuth = propfindResp.headerValue(for: "WWW-Authenticate")?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if propfindResp.statusCode == 401 && !wwwAuth.isEmpty {
+                    if candidatePath == "/" {
+                        if firstWeakMatch == nil {
+                            firstWeakMatch = (candidatePath, observedTLS)
+                        }
+                    } else if firstWeakMatch == nil {
+                        return DiscoveredEndpoint(
+                            id: "\(virtualHost)|WebDAV|\(port)",
+                            target: .webdav,
+                            host: virtualHost,
+                            port: port,
+                            usesHTTPS: usesHTTPS,
+                            webdavPath: candidatePath,
+                            confidence: .probeVerified,
+                            isProbableSFTP: false,
+                            tlsStatus: observedTLS,
+                            preservesHostname: true
+                        )
+                    } else {
+                        break
+                    }
+                }
+            }
+        }
+
+        if let weak = firstWeakMatch {
+            return DiscoveredEndpoint(
+                id: "\(virtualHost)|WebDAV|\(port)",
+                target: .webdav,
+                host: virtualHost,
+                port: port,
+                usesHTTPS: usesHTTPS,
+                webdavPath: weak.path,
+                confidence: .probeVerified,
+                isProbableSFTP: false,
+                tlsStatus: max(observedTLS, weak.tls),
+                preservesHostname: true
+            )
+        }
+
+        return DiscoveredEndpoint(
+            id: "\(virtualHost)|WebDAV|\(port)",
+            target: .webdav,
+            host: virtualHost,
+            port: port,
+            usesHTTPS: usesHTTPS,
+            webdavPath: "/",
+            confidence: .portOpenOnly,
+            isProbableSFTP: false,
+            tlsStatus: observedTLS,
+            preservesHostname: true
+        )
+    }
+
+    private func probeWebDAVHost(
+        host: String,
+        port: Int,
+        usesHTTPS: Bool,
+        preservesHostname: Bool
+    ) async -> (endpoint: DiscoveredEndpoint, rootOptionsResponse: WebDAVHTTPProbeResponse?) {
+        let scheme = usesHTTPS ? "https" : "http"
+
+        var firstWeakMatch: (path: String, tls: DiscoveryTLSTrustStatus)?
+        var observedTLS: DiscoveryTLSTrustStatus = .notApplicable
+        var rootOptionsResponse: WebDAVHTTPProbeResponse?
+
+        for candidatePath in Self.candidateWebDAVPaths {
+            if Task.isCancelled { break }
+            guard let url = makeURL(scheme: scheme, host: host, port: port, path: candidatePath) else {
                 continue
             }
 
@@ -354,25 +793,77 @@ struct ProtocolProbeVerifier: Sendable {
                 // Connection/TLS timed out on this port; avoid retrying 4 more subpaths on an unresponsive HTTP server
                 break
             }
+            if candidatePath == "/" {
+                rootOptionsResponse = optionsResp
+            }
             observedTLS = max(observedTLS, optionsResp.tlsStatus)
 
             if Self.hasDAVHeader(optionsResp) {
-                return DiscoveredEndpoint(
-                    id: "\(ip)|WebDAV|\(port)",
-                    target: .webdav,
-                    host: ip,
-                    port: port,
-                    usesHTTPS: usesHTTPS,
-                    webdavPath: candidatePath,
-                    confidence: .probeVerified,
-                    isProbableSFTP: false,
-                    tlsStatus: observedTLS
+                // On root "/", confirm with PROPFIND Depth:0 that the server doesn't reject WebDAV at root with 404/405
+                // (e.g. Keenetic Nginx emits global DAV: 1,2,3 on OPTIONS / while mounting WebDAV only at /webdav).
+                if candidatePath == "/" {
+                    if let confirmResp = await transport.sendHTTPProbe(
+                        method: "PROPFIND",
+                        url: url,
+                        headers: ["Depth": "0"],
+                        timeout: timeout
+                    ) {
+                        observedTLS = max(observedTLS, confirmResp.tlsStatus)
+                        if confirmResp.statusCode == 404 || confirmResp.statusCode == 405 {
+                            continue
+                        }
+                    }
+                }
+
+                return (
+                    DiscoveredEndpoint(
+                        id: "\(host)|WebDAV|\(port)",
+                        target: .webdav,
+                        host: host,
+                        port: port,
+                        usesHTTPS: usesHTTPS,
+                        webdavPath: candidatePath,
+                        confidence: .probeVerified,
+                        isProbableSFTP: false,
+                        tlsStatus: observedTLS,
+                        preservesHostname: preservesHostname
+                    ),
+                    rootOptionsResponse
                 )
             }
 
             // Skip PROPFIND if a subpath already returned 404 Not Found on OPTIONS
             if candidatePath != "/" && optionsResp.statusCode == 404 {
                 continue
+            }
+
+            // Fast-path & Fail2Ban/Keenetic lockout protection:
+            // If root "/" did NOT return 401, and a dedicated subpath (/webdav, /dav, /remote.php/webdav, /remote.php/dav)
+            // explicitly challenges OPTIONS with 401 + WWW-Authenticate, return immediately after this single 401.
+            let optionsWWWAuth = optionsResp.headerValue(for: "WWW-Authenticate")?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if candidatePath != "/", firstWeakMatch == nil, optionsResp.statusCode == 401, !optionsWWWAuth.isEmpty {
+                return (
+                    DiscoveredEndpoint(
+                        id: "\(host)|WebDAV|\(port)",
+                        target: .webdav,
+                        host: host,
+                        port: port,
+                        usesHTTPS: usesHTTPS,
+                        webdavPath: candidatePath,
+                        confidence: .probeVerified,
+                        isProbableSFTP: false,
+                        tlsStatus: observedTLS,
+                        preservesHostname: preservesHostname
+                    ),
+                    rootOptionsResponse
+                )
+            }
+
+            // If root "/" already hit a 401 auth wall and the very next subpath ALSO returns 401 on OPTIONS,
+            // auth is global across the vhost (e.g. Synology :5006) — stop early so we don't trigger brute-force bans.
+            if candidatePath != "/", firstWeakMatch != nil, optionsResp.statusCode == 401 {
+                break
             }
 
             // 2. Fallback PROPFIND Depth: 0
@@ -384,54 +875,91 @@ struct ProtocolProbeVerifier: Sendable {
             ) {
                 observedTLS = max(observedTLS, propfindResp.tlsStatus)
                 if propfindResp.statusCode == 207 || Self.hasDAVHeader(propfindResp) {
-                    return DiscoveredEndpoint(
-                        id: "\(ip)|WebDAV|\(port)",
-                        target: .webdav,
-                        host: ip,
-                        port: port,
-                        usesHTTPS: usesHTTPS,
-                        webdavPath: candidatePath,
-                        confidence: .probeVerified,
-                        isProbableSFTP: false,
-                        tlsStatus: observedTLS
+                    return (
+                        DiscoveredEndpoint(
+                            id: "\(host)|WebDAV|\(port)",
+                            target: .webdav,
+                            host: host,
+                            port: port,
+                            usesHTTPS: usesHTTPS,
+                            webdavPath: candidatePath,
+                            confidence: .probeVerified,
+                            isProbableSFTP: false,
+                            tlsStatus: observedTLS,
+                            preservesHostname: preservesHostname
+                        ),
+                        rootOptionsResponse
                     )
                 }
 
                 let wwwAuth = propfindResp.headerValue(for: "WWW-Authenticate")?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if propfindResp.statusCode == 401 && !wwwAuth.isEmpty && firstWeakMatch == nil {
-                    // Record the first weak 401+WWW-Authenticate match (e.g. "/" on Synology :5006 or "/remote.php/webdav"
-                    // on Nextcloud where "/" returned 200/405), and keep scanning only in case a later subpath returns explicit DAV: or 207.
-                    firstWeakMatch = (candidatePath, observedTLS)
+                if propfindResp.statusCode == 401 && !wwwAuth.isEmpty {
+                    if candidatePath == "/" {
+                        if firstWeakMatch == nil {
+                            firstWeakMatch = (candidatePath, observedTLS)
+                        }
+                    } else if firstWeakMatch == nil {
+                        return (
+                            DiscoveredEndpoint(
+                                id: "\(host)|WebDAV|\(port)",
+                                target: .webdav,
+                                host: host,
+                                port: port,
+                                usesHTTPS: usesHTTPS,
+                                webdavPath: candidatePath,
+                                confidence: .probeVerified,
+                                isProbableSFTP: false,
+                                tlsStatus: observedTLS,
+                                preservesHostname: preservesHostname
+                            ),
+                            rootOptionsResponse
+                        )
+                    } else {
+                        break
+                    }
                 }
             }
         }
 
         if let weak = firstWeakMatch {
-            return DiscoveredEndpoint(
-                id: "\(ip)|WebDAV|\(port)",
-                target: .webdav,
-                host: ip,
-                port: port,
-                usesHTTPS: usesHTTPS,
-                webdavPath: weak.path,
-                confidence: .probeVerified,
-                isProbableSFTP: false,
-                tlsStatus: max(observedTLS, weak.tls)
+            return (
+                DiscoveredEndpoint(
+                    id: "\(host)|WebDAV|\(port)",
+                    target: .webdav,
+                    host: host,
+                    port: port,
+                    usesHTTPS: usesHTTPS,
+                    webdavPath: weak.path,
+                    confidence: .probeVerified,
+                    isProbableSFTP: false,
+                    tlsStatus: max(observedTLS, weak.tls),
+                    preservesHostname: preservesHostname
+                ),
+                rootOptionsResponse
             )
         }
 
-        return DiscoveredEndpoint(
-            id: "\(ip)|WebDAV|\(port)",
-            target: .webdav,
-            host: ip,
-            port: port,
-            usesHTTPS: usesHTTPS,
-            webdavPath: "/",
-            confidence: .portOpenOnly,
-            isProbableSFTP: false,
-            tlsStatus: observedTLS
+        return (
+            DiscoveredEndpoint(
+                id: "\(host)|WebDAV|\(port)",
+                target: .webdav,
+                host: host,
+                port: port,
+                usesHTTPS: usesHTTPS,
+                webdavPath: "/",
+                confidence: .portOpenOnly,
+                isProbableSFTP: false,
+                tlsStatus: observedTLS,
+                preservesHostname: preservesHostname
+            ),
+            rootOptionsResponse
         )
+    }
+
+    private static func isKeenDNSHostname(_ host: String) -> Bool {
+        let suffixes = [".keenetic.link", ".keenetic.pro", ".keenetic.name", ".keenetic.io", ".keenetic.cloud"]
+        return suffixes.contains { host.hasSuffix($0) }
     }
 
     private func makeURL(scheme: String, host: String, port: Int, path: String) -> URL? {

@@ -1,6 +1,6 @@
 import Foundation
 
-enum DiscoveryConfidence: Int, Comparable, Sendable, Hashable {
+nonisolated enum DiscoveryConfidence: Int, Comparable, Sendable, Hashable {
     case portOpenOnly = 1
     case probeVerified = 2
     case bonjour = 3
@@ -10,7 +10,7 @@ enum DiscoveryConfidence: Int, Comparable, Sendable, Hashable {
     }
 }
 
-enum DiscoveryTLSTrustStatus: Int, Comparable, Sendable, Hashable {
+nonisolated enum DiscoveryTLSTrustStatus: Int, Comparable, Sendable, Hashable {
     case notApplicable = 0
     case trusted = 1
     case pinnedTOFU = 2
@@ -35,7 +35,7 @@ enum DiscoveryTLSTrustStatus: Int, Comparable, Sendable, Hashable {
     }
 }
 
-struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
+nonisolated struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
     let id: String
     let target: BackupTarget
     let host: String
@@ -46,6 +46,7 @@ struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
     let isProbableSFTP: Bool
     let tlsStatus: DiscoveryTLSTrustStatus
     let bonjourServiceType: String?
+    let preservesHostname: Bool
 
     init(
         id: String,
@@ -57,7 +58,8 @@ struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
         confidence: DiscoveryConfidence,
         isProbableSFTP: Bool = false,
         tlsStatus: DiscoveryTLSTrustStatus = .notApplicable,
-        bonjourServiceType: String? = nil
+        bonjourServiceType: String? = nil,
+        preservesHostname: Bool = false
     ) {
         self.id = id
         self.target = target
@@ -69,6 +71,7 @@ struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
         self.isProbableSFTP = isProbableSFTP
         self.tlsStatus = tlsStatus
         self.bonjourServiceType = bonjourServiceType
+        self.preservesHostname = preservesHostname
     }
 
     static func normalizeWebDAVPath(_ raw: String?) -> String {
@@ -86,7 +89,7 @@ struct DiscoveredEndpoint: Identifiable, Hashable, Sendable {
     }
 }
 
-struct DiscoveredHost: Identifiable, Hashable, Sendable {
+nonisolated struct DiscoveredHost: Identifiable, Hashable, Sendable {
     let id: String
     let ipAddress: String?
     let hostname: String?
@@ -105,7 +108,7 @@ struct DiscoveredHost: Identifiable, Hashable, Sendable {
     }
 }
 
-struct LANInterfaceSnapshot: Sendable, Equatable {
+nonisolated struct LANInterfaceSnapshot: Sendable, Equatable {
     let name: String
     let ipv4: String
     let netmask: String
@@ -130,7 +133,7 @@ struct LANInterfaceSnapshot: Sendable, Equatable {
     }
 }
 
-struct LANNetworkState: Sendable, Equatable {
+nonisolated struct LANNetworkState: Sendable, Equatable {
     let localIPv4: String?
     let subnetHosts: [String]
     let hasWiFiOrEthernet: Bool

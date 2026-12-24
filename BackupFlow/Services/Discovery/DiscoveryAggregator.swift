@@ -84,7 +84,11 @@ actor DiscoveryAggregator {
     ) -> (version: UInt64, hosts: [DiscoveredHost]) {
         version &+= 1
         let key = ProbeKey(ipAddress: ipAddress, target: endpoint.target, port: endpoint.port)
-        probeRecords[key] = endpoint
+        if let existing = probeRecords[key] {
+            probeRecords[key] = Self.mergeEndpoints(existing, endpoint, preferredIPv4: ipAddress)
+        } else {
+            probeRecords[key] = endpoint
+        }
         return (version, buildSnapshot())
     }
 
@@ -184,7 +188,10 @@ actor DiscoveryAggregator {
     }
 
     private static func withPreferredHost(_ endpoint: DiscoveredEndpoint, ipv4: String?) -> DiscoveredEndpoint {
-        guard let ipv4, !ipv4.isEmpty, endpoint.host != ipv4 else {
+        guard !endpoint.preservesHostname,
+              let ipv4,
+              !ipv4.isEmpty,
+              endpoint.host != ipv4 else {
             return endpoint
         }
         return DiscoveredEndpoint(
@@ -197,7 +204,8 @@ actor DiscoveryAggregator {
             confidence: endpoint.confidence,
             isProbableSFTP: endpoint.isProbableSFTP,
             tlsStatus: endpoint.tlsStatus,
-            bonjourServiceType: endpoint.bonjourServiceType
+            bonjourServiceType: endpoint.bonjourServiceType,
+            preservesHostname: false
         )
     }
 
@@ -206,7 +214,18 @@ actor DiscoveryAggregator {
         _ b: DiscoveredEndpoint,
         preferredIPv4: String?
     ) -> DiscoveredEndpoint {
-        let host = (preferredIPv4?.isEmpty == false ? preferredIPv4! : a.host)
+        let preservesHostname = a.preservesHostname || b.preservesHostname
+        let host: String
+        if a.preservesHostname && !b.preservesHostname {
+            host = a.host
+        } else if b.preservesHostname && !a.preservesHostname {
+            host = b.host
+        } else if preservesHostname {
+            host = a.confidence >= b.confidence ? a.host : b.host
+        } else {
+            host = (preferredIPv4?.isEmpty == false ? preferredIPv4! : a.host)
+        }
+
         let confidence = max(a.confidence, b.confidence)
         let usesHTTPS = a.usesHTTPS || b.usesHTTPS
         let webdavPath: String = {
@@ -216,7 +235,14 @@ actor DiscoveryAggregator {
         }()
         // If either source explicitly confirms SFTP (e.g. _sftp-ssh._tcp), clear the probable flag.
         let isProbableSFTP = (a.target == .sftp) ? (a.isProbableSFTP && b.isProbableSFTP) : false
-        let tlsStatus = max(a.tlsStatus, b.tlsStatus)
+        let tlsStatus: DiscoveryTLSTrustStatus
+        if a.preservesHostname && !b.preservesHostname && a.confidence > b.confidence {
+            tlsStatus = a.tlsStatus
+        } else if b.preservesHostname && !a.preservesHostname && b.confidence > a.confidence {
+            tlsStatus = b.tlsStatus
+        } else {
+            tlsStatus = max(a.tlsStatus, b.tlsStatus)
+        }
         let bonjourType: String? = {
             if a.bonjourServiceType == "_sftp-ssh._tcp" || b.bonjourServiceType == "_sftp-ssh._tcp" {
                 return "_sftp-ssh._tcp"
@@ -234,7 +260,8 @@ actor DiscoveryAggregator {
             confidence: confidence,
             isProbableSFTP: isProbableSFTP,
             tlsStatus: tlsStatus,
-            bonjourServiceType: bonjourType
+            bonjourServiceType: bonjourType,
+            preservesHostname: preservesHostname
         )
     }
 }

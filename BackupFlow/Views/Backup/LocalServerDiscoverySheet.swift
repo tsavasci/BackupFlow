@@ -405,6 +405,9 @@ struct LocalServerDiscoverySheet: View {
         }
 
         let pathSuffix = (endpoint.target == .webdav && endpoint.webdavPath != "/") ? endpoint.webdavPath : ""
+        if endpoint.preservesHostname {
+            return "\(protocolName) :\(endpoint.port)\(pathSuffix) • \(endpoint.host)"
+        }
         return "\(protocolName) :\(endpoint.port)\(pathSuffix)"
     }
 

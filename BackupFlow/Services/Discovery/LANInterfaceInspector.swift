@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-enum LANInterfaceInspector {
+nonisolated enum LANInterfaceInspector {
     private static let priorityLastOctets: [UInt32] = [1, 2, 10, 20, 50, 100, 200, 250, 254]
     private static let vpnPrefixes = ["utun", "ipsec", "ppp", "tun", "tap"]
     private static let lanPrefixes = ["en", "bridge"]

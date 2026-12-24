@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Network
 import Security
 import XCTest
 @testable import BackupFlow
@@ -629,5 +630,166 @@ final class LocalServerDiscoveryTests: XCTestCase {
     func testTCPPortSweeperLiveConnectorHandlesClosedPortWithoutUnconnectedPathSpam() async {
         let outcome = await TCPPortSweeper.liveConnector("127.0.0.1", 65431, 0.2)
         XCTAssertEqual(outcome, .closedOrTimeout)
+    }
+
+    func testKeeneticRouterSNIWebDAVAndPort2022MergeUnderSingleIP() async throws {
+        XCTAssertTrue(TCPPortSweeper.defaultPorts.contains(2022))
+        XCTAssertTrue(TCPPortSweeper.defaultPorts.contains(2222))
+        XCTAssertTrue(TCPPortSweeper.defaultPorts.contains(2121))
+
+        let transport = MockProbeTransport(
+            banners: [
+                "192.168.1.1:21": "220---------- Welcome to Pure-FTPd [privsep] ----------\r\n",
+                "192.168.1.1:2022": "SSH-2.0-server\r\n"
+            ],
+            httpHandler: { method, url, headers in
+                let host = url.host ?? ""
+                let path = url.path.isEmpty ? "/" : url.path
+                let hostHeader = headers["Host"] ?? ""
+
+                // Raw IP on Keenetic router: OPTIONS / has Ndm-Sysmode: router, PROPFIND returns 405,
+                // Host: my.keenetic.net returns 302 Location: https://tamersavasci.keenetic.link/webdav/
+                if host == "192.168.1.1" {
+                    if hostHeader == "my.keenetic.net" {
+                        return WebDAVHTTPProbeResponse(
+                            statusCode: 302,
+                            headers: ["Location": "https://tamersavasci.keenetic.link/webdav/"],
+                            tlsStatus: .notApplicable
+                        )
+                    }
+                    if method == "OPTIONS" {
+                        return WebDAVHTTPProbeResponse(
+                            statusCode: 200,
+                            headers: ["Server": "Web server", "Ndm-Sysmode": "router"],
+                            tlsStatus: .notApplicable
+                        )
+                    }
+                    return WebDAVHTTPProbeResponse(statusCode: 405, headers: [:], tlsStatus: .notApplicable)
+                }
+
+                // KeenDNS SNI domain on :443: OPTIONS / emits global DAV: 1,2,3 while PROPFIND / returns 405,
+                // and PROPFIND /webdav returns 401 + WWW-Authenticate with trusted Let's Encrypt cert.
+                if host == "tamersavasci.keenetic.link" {
+                    switch (method, path) {
+                    case ("OPTIONS", "/"):
+                        return WebDAVHTTPProbeResponse(statusCode: 200, headers: ["DAV": "1,2,3"], tlsStatus: .trusted)
+                    case ("PROPFIND", "/"):
+                        return WebDAVHTTPProbeResponse(statusCode: 405, headers: [:], tlsStatus: .trusted)
+                    case ("OPTIONS", "/webdav"):
+                        return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic realm=\"Keenetic Hopper DSL\""], tlsStatus: .trusted)
+                    case ("PROPFIND", "/webdav"):
+                        return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic realm=\"Keenetic Hopper DSL\""], tlsStatus: .trusted)
+                    default:
+                        return WebDAVHTTPProbeResponse(statusCode: 404, headers: [:], tlsStatus: .trusted)
+                    }
+                }
+                return nil
+            }
+        )
+
+        let verifier = ProtocolProbeVerifier(transport: transport)
+        let ftp = await verifier.verify(ip: "192.168.1.1", port: 21)
+        let sftp2022 = await verifier.verify(ip: "192.168.1.1", port: 2022)
+        let webdavFrom80 = await verifier.verify(ip: "192.168.1.1", port: 80)
+        let raw443 = await verifier.verify(ip: "192.168.1.1", port: 443)
+
+        XCTAssertEqual(ftp.target, .ftp)
+        XCTAssertEqual(ftp.confidence, .probeVerified)
+
+        XCTAssertEqual(sftp2022.target, .sftp)
+        XCTAssertEqual(sftp2022.port, 2022)
+        XCTAssertEqual(sftp2022.confidence, .probeVerified)
+        XCTAssertTrue(sftp2022.isProbableSFTP)
+
+        XCTAssertEqual(webdavFrom80.target, .webdav)
+        XCTAssertEqual(webdavFrom80.host, "tamersavasci.keenetic.link")
+        XCTAssertEqual(webdavFrom80.port, 443)
+        XCTAssertTrue(webdavFrom80.usesHTTPS)
+        XCTAssertEqual(webdavFrom80.webdavPath, "/webdav")
+        XCTAssertEqual(webdavFrom80.confidence, .probeVerified)
+        XCTAssertEqual(webdavFrom80.tlsStatus, .trusted)
+        XCTAssertTrue(webdavFrom80.preservesHostname)
+
+        let aggregator = DiscoveryAggregator()
+        _ = await aggregator.upsertProbeEndpoint(ipAddress: "192.168.1.1", endpoint: ftp)
+        _ = await aggregator.upsertProbeEndpoint(ipAddress: "192.168.1.1", endpoint: sftp2022)
+        _ = await aggregator.upsertProbeEndpoint(ipAddress: "192.168.1.1", endpoint: raw443)
+        let hosts = await aggregator.upsertProbeEndpoint(ipAddress: "192.168.1.1", endpoint: webdavFrom80)
+
+        XCTAssertEqual(hosts.count, 1)
+        let visible = hosts[0].visibleEndpoints(includeUnverified: false)
+        XCTAssertEqual(visible.count, 3)
+        let mergedWebDAV = try XCTUnwrap(visible.first { $0.target == .webdav })
+        XCTAssertEqual(mergedWebDAV.host, "tamersavasci.keenetic.link")
+        XCTAssertEqual(mergedWebDAV.port, 443)
+        XCTAssertEqual(mergedWebDAV.webdavPath, "/webdav")
+        XCTAssertEqual(mergedWebDAV.tlsStatus, .trusted)
+    }
+
+    func testLiveProtocolProbeTransportVirtualHostSendsExactHostHeaderAndStopsAfterSingle401() async throws {
+        // 1. Real NWListener TCP server verifying LiveProtocolProbeTransport sends exact "Host: my.keenetic.net"
+        let listener = try NWListener(using: .tcp, on: .any)
+        let queue = DispatchQueue(label: "com.backupflow.tests.vhost")
+        let lock = NSLock()
+        nonisolated(unsafe) var capturedRequest = ""
+
+        let readyExp = expectation(description: "listener ready")
+        listener.stateUpdateHandler = { state in
+            if case .ready = state { readyExp.fulfill() }
+        }
+        listener.newConnectionHandler = { conn in
+            conn.start(queue: queue)
+            conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
+                if let data {
+                    lock.lock()
+                    capturedRequest = String(decoding: data, as: UTF8.self)
+                    lock.unlock()
+                }
+                let reply = Data("HTTP/1.1 302 Moved Temporarily\r\nLocation: https://tamersavasci.keenetic.link/webdav/\r\nContent-Length: 0\r\n\r\n".utf8)
+                conn.send(content: reply, completion: .contentProcessed { _ in
+                    conn.cancel()
+                })
+            }
+        }
+        listener.start(queue: queue)
+        defer { listener.cancel() }
+        await fulfillment(of: [readyExp], timeout: 3.0)
+
+        let port = Int(try XCTUnwrap(listener.port).rawValue)
+        let transport = LiveProtocolProbeTransport()
+        let resp = await transport.sendVirtualHostHTTPProbe(
+            ip: "127.0.0.1",
+            port: port,
+            usesHTTPS: false,
+            virtualHost: "my.keenetic.net",
+            method: "OPTIONS",
+            path: "/webdav/",
+            headers: [:],
+            timeout: 2.0
+        )
+        XCTAssertEqual(resp?.statusCode, 302)
+        XCTAssertEqual(resp?.headerValue(for: "Location"), "https://tamersavasci.keenetic.link/webdav/")
+        let reqText = lock.withLock { capturedRequest }
+        XCTAssertTrue(reqText.contains("Host: my.keenetic.net:\(port)") || reqText.contains("Host: my.keenetic.net"))
+
+        // 2. Verify subpath WebDAV stops after 1 single 401 response (never triggering Keenetic/Fail2Ban brute-force bans)
+        let counterLock = NSLock()
+        nonisolated(unsafe) var count401 = 0
+        let countingTransport = MockProbeTransport(httpHandler: { method, url, _ in
+            let path = url.path.isEmpty ? "/" : url.path
+            if path == "/" {
+                return method == "OPTIONS"
+                    ? WebDAVHTTPProbeResponse(statusCode: 200, headers: ["DAV": "1,2,3"], tlsStatus: .trusted)
+                    : WebDAVHTTPProbeResponse(statusCode: 405, headers: [:], tlsStatus: .trusted)
+            }
+            counterLock.lock()
+            count401 += 1
+            counterLock.unlock()
+            return WebDAVHTTPProbeResponse(statusCode: 401, headers: ["WWW-Authenticate": "Basic"], tlsStatus: .trusted)
+        })
+        let endpoint = await ProtocolProbeVerifier(transport: countingTransport).verify(ip: "192.168.1.1", port: 443)
+        XCTAssertEqual(endpoint.webdavPath, "/webdav")
+        let observed401s = counterLock.withLock { count401 }
+        XCTAssertEqual(observed401s, 1, "Verifier must stop immediately on first dedicated subpath 401 without probing /dav or /remote.php/*")
     }
 }

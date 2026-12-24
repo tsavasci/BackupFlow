@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-struct BonjourRawService: Sendable, Equatable {
+nonisolated struct BonjourRawService: Sendable, Equatable {
     let id: String
     let name: String
     let serviceType: String
@@ -177,7 +177,7 @@ final class BonjourDiscoveryScanner {
         let connection = NWConnection(to: endpoint, using: parameters)
         let queue = DispatchQueue(label: "com.backupflow.discovery.bonjour.resolve")
 
-        final class ResolveGate: @unchecked Sendable {
+        nonisolated final class ResolveGate: @unchecked Sendable {
             private let lock = NSLock()
             private var resumed = false
 

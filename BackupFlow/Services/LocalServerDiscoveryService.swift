@@ -172,19 +172,21 @@ final class LocalServerDiscoveryService {
                 outerGroup.addTask {
                     await sweeper.sweep(
                         hosts: subnetHosts,
-                        onProgress: { completed, total in
+                        onProgress: { [weak self] completed, total in
                             let ratio = total > 0 ? min(0.98, Double(completed) / Double(total)) : 1.0
-                            await MainActor.run { [weak self] in
-                                guard let self, self.scanGeneration == generation else { return }
+                            guard let self else { return }
+                            await MainActor.run {
+                                guard self.scanGeneration == generation else { return }
                                 self.activeScanProgress = ratio
                             }
                         },
                         onOpenPort: { ip, port in
                             openContinuation.yield((ip, port))
                         },
-                        onPermissionDenied: {
-                            await MainActor.run { [weak self] in
-                                guard let self, self.scanGeneration == generation else { return }
+                        onPermissionDenied: { [weak self] in
+                            guard let self else { return }
+                            await MainActor.run {
+                                guard self.scanGeneration == generation else { return }
                                 self.handlePermissionDenied()
                             }
                         }
@@ -192,38 +194,34 @@ final class LocalServerDiscoveryService {
                     openContinuation.finish()
                 }
 
-                // Consumer: Stage 2 bounded (16 concurrent) protocol probe verifiers
+                // Consumer: Stage 2 bounded (16 concurrent) protocol probe verifiers.
+                // Each child task pushes its verified endpoint immediately to DiscoveryAggregator & MainActor
+                // so results stream to the UI in <200ms even when fewer than 16 open ports exist on the LAN.
                 outerGroup.addTask {
-                    await withTaskGroup(of: (String, DiscoveredEndpoint).self) { verifyGroup in
-                        var iterator = openStream.makeAsyncIterator()
+                    await withTaskGroup(of: Void.self) { verifyGroup in
                         var inFlight = 0
                         let maxVerifyConcurrency = 16
 
-                        while inFlight < maxVerifyConcurrency, let (ip, port) = await iterator.next() {
+                        for await (ip, port) in openStream {
                             if Task.isCancelled { break }
+                            if inFlight >= maxVerifyConcurrency {
+                                _ = await verifyGroup.next()
+                                inFlight -= 1
+                            }
                             inFlight += 1
                             verifyGroup.addTask {
-                                let verified = await verifier.verify(ip: ip, port: port)
-                                return (ip, verified)
-                            }
-                        }
-
-                        while let (ip, endpoint) = await verifyGroup.next() {
-                            inFlight -= 1
-                            if !Task.isCancelled {
+                                let endpoint = await verifier.verify(ip: ip, port: port)
+                                guard !Task.isCancelled else { return }
                                 let snapshot = await aggregator.upsertProbeEndpointWithVersion(ipAddress: ip, endpoint: endpoint)
                                 await MainActor.run { [weak self] in
                                     guard let self, self.scanGeneration == generation else { return }
                                     self.applyVersionedSnapshot(version: snapshot.version, hosts: snapshot.hosts)
                                 }
                             }
-                            if !Task.isCancelled, let (nextIP, nextPort) = await iterator.next() {
-                                inFlight += 1
-                                verifyGroup.addTask {
-                                    let verified = await verifier.verify(ip: nextIP, port: nextPort)
-                                    return (nextIP, verified)
-                                }
-                            }
+                        }
+
+                        while await verifyGroup.next() != nil {
+                            inFlight -= 1
                         }
                     }
                 }
