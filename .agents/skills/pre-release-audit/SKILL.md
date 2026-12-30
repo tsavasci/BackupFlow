@@ -13,7 +13,7 @@ Bu yetenek (skill), BackupFlow projesinde yeni bir sürüm App Store Connect vey
 
 ---
 
-## 5 Temel Zorunlu Denetim Boyutu
+## 6 Temel Zorunlu Denetim Boyutu
 
 ### 1. Uygulama Ana Motorlarının Çalışma Mantığı & Regresyon Testi
 - **Kapsam:** `WebDAVSyncEngine`, `WebDAVService`, `SFTPSyncEngine`, `SFTPService`, `FTPSyncEngine`, `FTPService`, `BackupScheduler`, `SmartRestoreEngine`.
@@ -37,6 +37,14 @@ Bu yetenek (skill), BackupFlow projesinde yeni bir sürüm App Store Connect vey
 ### 5. İş Modeli Güvenliği (Tek Seferlik Peşin Satın Alım • Paid Upfront Lifetime)
 - **Kapsam:** Kod tabanının tamamı.
 - **Kural:** BackupFlow saf **Tek Seferlik Peşin Satın Alım (Paid Upfront Lifetime)** modelindedir. Kod tabanında StoreKit/IAP, Paywall veya dosya aktarım kotası (`ProEntitlementManager`, `BackupQuotaManager`, `PaywallView`) bulunmadığı ve tüm özelliklerin sınırsız açık olduğu doğrulanır.
+
+### 6. ASO, App Store Pazarlama Metinleri & Yeni Özellik Eşleşmesi
+- **Kapsam:** `ASO_AND_MARKETING_PACK.md`, `BackupFlow/Views/Onboarding/OnboardingView.swift`.
+- **Kural:**
+  - `ASO_AND_MARKETING_PACK.md` içindeki **13 dilin tamamında** (`en-US`, `tr`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru`, `ar-SA`, `hi`, `ja`, `ko`, `zh-Hans`, `zh-Hant`) ve topluluk duyuru metinlerinde (Bölüm 14) sürümde eklenen tüm kullanıcıya dönük yeni özelliklerin **Promotional Text**, **What's New**, **Description** ve **Keywords** alanlarına işlendiği doğrulanır.
+  - App Store karakter sınırları kontrol edilir: `App Name ≤ 30`, `Subtitle ≤ 30`, `Keywords ≤ 100`, `Promotional Text ≤ 170`.
+  - `OnboardingView.swift` dosyasının yalnızca sürüm numarası eşitliği (`currentOnboardingVersion`) değil, ilgili sürümde eklenen **majör yeni özelliklerin tanıtım kartlarını/slaytını** da içerdiği doğrulanır.
+  - Yeni özellikler `ASO_AND_MARKETING_PACK.md` veya `OnboardingView.swift` içine eklenmemişse rapor mutlaka 🟡 **Uyarı** (veya App Store gönderimi öncesinde 🔴 **Blocker**) olarak işaretlenir.
 
 ---
 
