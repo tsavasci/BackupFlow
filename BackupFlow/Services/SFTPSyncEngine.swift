@@ -198,7 +198,11 @@ struct SFTPSyncEngine {
         beginTransferBackgroundTask?()
         defer { endTransferBackgroundTask?() }
         
-        let assets = try await photoManager.getAllAssets(mediaType: mediaType)
+        let assetFetch = try await photoManager.fetchAssetsForBackup(
+            mediaType: mediaType,
+            albumIdentifiers: options.selectedPhotoAlbumIDs
+        )
+        let assets = assetFetch.assets
         let totalCount = assets.count
         
         let photosDir = remotePath
@@ -359,7 +363,8 @@ struct SFTPSyncEngine {
         }
         let canDeletePhotoOrphans = options.permitsPhotoOrphanDeletion(
             hasFullLibraryAccess: photoManager.hasFullLibraryAccess,
-            visibleAssetCount: assets.count
+            visibleAssetCount: assets.count,
+            allSelectedAlbumsAvailable: assetFetch.allRequestedAlbumsFound
         )
         if !canDeletePhotoOrphans && options.deletionPolicy == .mirror {
             logger.warning("Skipping orphan photo deletion because full Photo Library access is unavailable or the visible library is empty.")

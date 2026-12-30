@@ -20,6 +20,8 @@ nonisolated struct SmartRestoreTaskSnapshot: Sendable {
     let sftpAuthMethod: SFTPAuthMethod
     let privateKey: String?
     let passphrase: String?
+    let s3BucketName: String?
+    let s3Region: String?
     let sourcePath: String
     let destinationPath: String
     let mediaType: MediaType
@@ -46,6 +48,8 @@ nonisolated struct SmartRestoreTaskSnapshot: Sendable {
         self.sftpAuthMethod = task.sftpAuthMethod
         self.privateKey = task.sftpAuthMethod == .privateKey ? store.privateKey(for: task.id) : nil
         self.passphrase = task.sftpAuthMethod == .privateKey ? store.passphrase(for: task.id) : nil
+        self.s3BucketName = task.s3BucketName
+        self.s3Region = task.s3Region
         self.sourcePath = task.sourcePath ?? ""
         self.destinationPath = task.destinationPath
         self.mediaType = task.mediaType
@@ -64,6 +68,8 @@ nonisolated struct SmartRestoreTaskSnapshot: Sendable {
         sftpAuthMethod: SFTPAuthMethod = .password,
         privateKey: String? = nil,
         passphrase: String? = nil,
+        s3BucketName: String? = nil,
+        s3Region: String? = nil,
         sourcePath: String,
         destinationPath: String = "/Backups",
         mediaType: MediaType = .photosAndVideos,
@@ -80,6 +86,8 @@ nonisolated struct SmartRestoreTaskSnapshot: Sendable {
         self.sftpAuthMethod = sftpAuthMethod
         self.privateKey = privateKey
         self.passphrase = passphrase
+        self.s3BucketName = s3BucketName
+        self.s3Region = s3Region
         self.sourcePath = sourcePath
         self.destinationPath = destinationPath
         self.mediaType = mediaType
@@ -126,6 +134,8 @@ enum RemoteRestoreClientFactory {
             return SFTPRestoreClient(snapshot: snapshot)
         case .webdav:
             return WebDAVRestoreClient(snapshot: snapshot)
+        case .s3:
+            return S3RestoreClient(snapshot: snapshot)
         }
     }
 }
@@ -265,5 +275,44 @@ nonisolated struct WebDAVRestoreClient: RemoteStorageClient {
 
     func downloadFile(remotePath: String, to localURL: URL, resumeOffset: Int64) async throws {
         try await WebDAVService.shared.downloadFile(remotePath: remotePath, to: localURL)
+    }
+}
+
+// MARK: - S3 Adapter
+
+nonisolated struct S3RestoreClient: RemoteStorageClient {
+    let snapshot: SmartRestoreTaskSnapshot
+
+    func connect() async throws {
+        try await S3Service.shared.connect(
+            endpoint: snapshot.serverHost,
+            port: snapshot.serverPort,
+            bucket: snapshot.s3BucketName ?? "",
+            region: snapshot.s3Region,
+            accessKeyID: snapshot.serverUsername ?? "",
+            secretAccessKey: snapshot.serverPassword ?? ""
+        )
+    }
+
+    func disconnect() async {
+        await MainActor.run {
+            S3Service.shared.disconnect()
+        }
+    }
+
+    func resolveEffectiveBackupRoot() async throws -> String {
+        S3Service.resolveEffectiveRemoteBase(
+            destinationPath: snapshot.destinationPath,
+            sourcePath: snapshot.sourcePath
+        )
+    }
+
+    func listDirectory(at path: String) async throws -> [RemoteStorageEntry] {
+        let items = try await S3Service.shared.listDirectory(at: path)
+        return Self.mapFileObjects(items, parentPath: path)
+    }
+
+    func downloadFile(remotePath: String, to localURL: URL, resumeOffset: Int64) async throws {
+        try await S3Service.shared.downloadFile(remotePath: remotePath, to: localURL)
     }
 }

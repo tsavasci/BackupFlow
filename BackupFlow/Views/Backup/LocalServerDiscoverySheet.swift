@@ -13,6 +13,8 @@ struct SavedServerProfile: Identifiable, Hashable {
     let destinationPath: String
     let sftpAuthMethod: SFTPAuthMethod
     let sftpKeyName: String
+    let s3BucketName: String
+    let s3Region: String
 }
 
 struct LocalServerDiscoverySheet: View {
@@ -34,8 +36,9 @@ struct LocalServerDiscoverySheet: View {
             case .ftp: .ftp
             case .sftp: .sftp
             case .webdav: .webdav
+            case .s3: .s3
             }
-            let key = "\(task.backupType.rawValue)|\(task.serverHost)|\(task.serverPort)|\(task.serverUsername)"
+            let key = "\(task.backupType.rawValue)|\(task.serverHost)|\(task.serverPort)|\(task.serverUsername)|\(task.s3BucketName ?? "")"
             guard !task.serverHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   seen.insert(key).inserted else { continue }
             profiles.append(
@@ -49,7 +52,9 @@ struct LocalServerDiscoverySheet: View {
                     username: task.serverUsername,
                     destinationPath: task.destinationPath,
                     sftpAuthMethod: task.sftpAuthMethod,
-                    sftpKeyName: task.sftpKeyName ?? ""
+                    sftpKeyName: task.sftpKeyName ?? "",
+                    s3BucketName: task.s3BucketName ?? "",
+                    s3Region: task.s3Region ?? "auto"
                 )
             )
         }
@@ -402,6 +407,8 @@ struct LocalServerDiscoverySheet: View {
             endpoint.isProbableSFTP ? "backup.discovery.probable_sftp".localized : "SFTP"
         case .webdav:
             endpoint.usesHTTPS ? "WebDAVS" : "WebDAV"
+        case .s3:
+            "S3"
         }
 
         let pathSuffix = (endpoint.target == .webdav && endpoint.webdavPath != "/") ? endpoint.webdavPath : ""
@@ -464,6 +471,8 @@ struct LocalServerDiscoverySheet: View {
             return DashboardTheme.sftp.primary
         case .webdav:
             return DashboardTheme.webDAV.primary
+        case .s3:
+            return DashboardTheme.s3.primary
         }
     }
 

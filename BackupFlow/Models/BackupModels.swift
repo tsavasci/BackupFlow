@@ -7,6 +7,7 @@ enum BackupType: String, Codable, CaseIterable, Identifiable {
     case ftp
     case sftp
     case webdav
+    case s3
     
     var id: String { self.rawValue }
     
@@ -15,6 +16,7 @@ enum BackupType: String, Codable, CaseIterable, Identifiable {
         case .ftp: return "backup.protocol.ftp".localized
         case .sftp: return "backup.protocol.sftp".localized
         case .webdav: return "backup.protocol.webdav".localized
+        case .s3: return "backup.protocol.s3".localized
         }
     }
     
@@ -23,6 +25,7 @@ enum BackupType: String, Codable, CaseIterable, Identifiable {
         case .ftp: return 21
         case .sftp: return 22
         case .webdav: return 443
+        case .s3: return 443
         }
     }
 }
@@ -298,6 +301,57 @@ enum SFTPAuthMethod: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+enum S3ProviderPreset: String, CaseIterable, Identifiable, Codable, Sendable {
+    case cloudflareR2
+    case backblazeB2
+    case awsS3
+    case minio
+    case wasabi
+    case custom
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .cloudflareR2: return "Cloudflare R2"
+        case .backblazeB2: return "Backblaze B2"
+        case .awsS3: return "Amazon S3"
+        case .minio: return "MinIO / Self-Hosted"
+        case .wasabi: return "Wasabi"
+        case .custom: return "backup.s3_preset_custom".localized
+        }
+    }
+
+    var endpointPlaceholder: String {
+        switch self {
+        case .cloudflareR2: return "https://<account_id>.r2.cloudflarestorage.com"
+        case .backblazeB2: return "https://s3.us-west-004.backblazeb2.com"
+        case .awsS3: return "https://s3.eu-central-1.amazonaws.com"
+        case .minio: return "http://192.168.1.20:9000"
+        case .wasabi: return "https://s3.eu-central-1.wasabisys.com"
+        case .custom: return "https://s3.example.com"
+        }
+    }
+
+    var defaultRegion: String {
+        switch self {
+        case .cloudflareR2: return "auto"
+        case .backblazeB2: return "us-west-004"
+        case .awsS3: return "eu-central-1"
+        case .minio: return "us-east-1"
+        case .wasabi: return "eu-central-1"
+        case .custom: return "auto"
+        }
+    }
+
+    var defaultPortString: String {
+        switch self {
+        case .minio: return "9000"
+        default: return "443"
+        }
+    }
+}
+
 @Model
 final class BackupTask: Identifiable, Hashable {
     // MARK: - Properties
@@ -325,6 +379,8 @@ final class BackupTask: Identifiable, Hashable {
     var includeICloudAssets: Bool = true
     var photoFolderStructureRaw: String?
     var preserveOriginalPhotoFormatValue: Bool?
+    var selectedPhotoAlbumIDsRaw: String?
+    var selectedPhotoAlbumNamesSnapshot: String?
     var deletionPolicyRaw: String?
     var checksumModeRaw: String?
     var allowedStartTime: ScheduleTime?
@@ -346,6 +402,8 @@ final class BackupTask: Identifiable, Hashable {
     var destinationPath: String
     var sftpAuthMethodRaw: String?
     var sftpKeyName: String?
+    var s3BucketName: String?
+    var s3Region: String?
     
     // Media type to backup
     var mediaType: MediaType
@@ -391,6 +449,25 @@ final class BackupTask: Identifiable, Hashable {
     var preserveOriginalPhotoFormat: Bool {
         get { preserveOriginalPhotoFormatValue ?? false }
         set { preserveOriginalPhotoFormatValue = newValue }
+    }
+
+    @Transient
+    var selectedPhotoAlbumIDs: [String] {
+        get {
+            guard let raw = selectedPhotoAlbumIDsRaw,
+                  let data = raw.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode([String].self, from: data) else {
+                return []
+            }
+            return decoded
+        }
+        set {
+            if newValue.isEmpty {
+                selectedPhotoAlbumIDsRaw = nil
+            } else if let data = try? JSONEncoder().encode(newValue) {
+                selectedPhotoAlbumIDsRaw = String(data: data, encoding: .utf8)
+            }
+        }
     }
 
     @Transient
@@ -504,12 +581,16 @@ final class BackupTask: Identifiable, Hashable {
         includeICloudAssets: Bool = true,
         photoFolderStructure: PhotoFolderStructure = .flat,
         preserveOriginalPhotoFormat: Bool = false,
+        selectedPhotoAlbumIDs: [String] = [],
+        selectedPhotoAlbumNamesSnapshot: String? = nil,
         deletionPolicy: BackupDeletionPolicy = .appendOnly,
         checksumMode: BackupChecksumMode = .off,
         allowedStartTime: ScheduleTime? = nil,
         allowedEndTime: ScheduleTime? = nil,
         requiresExternalPower: Bool = false,
         requiresWiFi: Bool = false,
+        s3BucketName: String? = nil,
+        s3Region: String? = nil,
         lastBackupDate: Date? = nil,
         nextRunTime: Date? = nil
     ) {
@@ -532,12 +613,20 @@ final class BackupTask: Identifiable, Hashable {
         self.includeICloudAssets = includeICloudAssets
         self.photoFolderStructureRaw = photoFolderStructure.rawValue
         self.preserveOriginalPhotoFormatValue = preserveOriginalPhotoFormat
+        if !selectedPhotoAlbumIDs.isEmpty, let albumData = try? JSONEncoder().encode(selectedPhotoAlbumIDs) {
+            self.selectedPhotoAlbumIDsRaw = String(data: albumData, encoding: .utf8)
+        } else {
+            self.selectedPhotoAlbumIDsRaw = nil
+        }
+        self.selectedPhotoAlbumNamesSnapshot = selectedPhotoAlbumNamesSnapshot
         self.deletionPolicyRaw = deletionPolicy.rawValue
         self.checksumModeRaw = checksumMode.rawValue
         self.allowedStartTime = allowedStartTime
         self.allowedEndTime = allowedEndTime
         self.requiresExternalPowerValue = requiresExternalPower
         self.requiresWiFiValue = requiresWiFi
+        self.s3BucketName = s3BucketName
+        self.s3Region = s3Region
         self.createdAt = Date()
         self.lastBackupDate = lastBackupDate
         self.nextRunTime = nextRunTime

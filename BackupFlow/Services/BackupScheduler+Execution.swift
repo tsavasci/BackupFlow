@@ -27,7 +27,11 @@ extension BackupScheduler {
             return
         }
         runningTaskIDs.insert(task.id)
-        defer { runningTaskIDs.remove(task.id) }
+        updateIdleTimerForActiveBackups()
+        defer {
+            runningTaskIDs.remove(task.id)
+            updateIdleTimerForActiveBackups()
+        }
         BackupRunTally.shared.reset()
         // Every exit path below may move nextRunTime; keep the queued reminder in sync.
         defer { notifier.refreshReminder(for: task) }
@@ -186,6 +190,8 @@ extension BackupScheduler {
             return try await executeSFTPBackup(task: task, startTime: Date(), options: options)
         case .webdav:
             return try await executeWebDAVBackup(task: task, startTime: Date(), options: options)
+        case .s3:
+            return try await executeS3Backup(task: task, startTime: Date(), options: options)
         }
     }
 
@@ -205,6 +211,7 @@ extension BackupScheduler {
             return
         }
         task.backupStatus = .completed
+        Self.clearInterruptedWebDAVTask(task.id)
         task.progress = 1.0
         task.lastBackupDate = Date()
         task.currentFile = nil
@@ -255,6 +262,7 @@ extension BackupScheduler {
             || (task.backupType == .ftp && FTPService.shared.consumeBackgroundExpiration())
             || (task.backupType == .sftp && SFTPService.shared.consumeBackgroundExpiration())
         task.backupStatus = .cancelled
+        Self.clearInterruptedWebDAVTask(task.id)
         task.lastError = message
         clearRunProgress(for: task)
         task.nextRunTime = expiredBySystem
@@ -562,6 +570,39 @@ extension BackupScheduler {
             task.currentFile = "backup.current_file.error".localized(with: error.localizedDescription)
             resetCurrentFileProgress(for: task)
             debugLog("❌ BackupFlow: SFTP yedekleme hatası: \(error.localizedDescription)")
+            throw error
+        }
+    }
+
+    private func executeS3Backup(task: BackupTask, startTime: Date, options: BackupExecutionOptions = .defaults) async throws -> FTPService.SyncResult {
+        debugLog("☁️ BackupFlow: S3 yedekleme başlatılıyor...")
+        task.backupStatus = .uploading
+
+        do {
+            let s3Service = S3Service.shared
+            task.currentFile = "backup.current_file.preparing".localized
+
+            let syncResult = try await s3Service.performBackup(
+                endpoint: task.serverHost,
+                port: task.serverPort,
+                bucket: task.s3BucketName ?? "",
+                region: task.s3Region,
+                accessKeyID: task.serverUsername,
+                secretAccessKey: task.resolvedServerPassword,
+                sourcePath: task.sourcePath ?? "",
+                destinationPath: task.destinationPath,
+                mediaType: task.mediaType,
+                includeICloudAssets: task.includeICloudAssets,
+                options: options,
+                progressHandler: makeProgressHandler(for: task, source: s3Service, usePlaceholderForEmptyFile: false)
+            )
+            return syncResult
+        } catch {
+            task.backupStatus = .failed
+            task.progress = 0.0
+            task.currentFile = "backup.current_file.error".localized(with: error.localizedDescription)
+            resetCurrentFileProgress(for: task)
+            debugLog("❌ BackupFlow: S3 yedekleme hatası: \(error.localizedDescription)")
             throw error
         }
     }

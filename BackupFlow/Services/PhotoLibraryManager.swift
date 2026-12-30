@@ -33,6 +33,14 @@ class PhotoLibraryManager: NSObject, ObservableObject {
         case timedOut
         case unavailable
     }
+
+    struct PhotoAlbumSummary: Identifiable, Hashable, Sendable {
+        let id: String
+        let title: String
+        let assetCount: Int
+        let isSmartAlbum: Bool
+        let systemImage: String
+    }
     
     func requestAuthorization(completion: ((Bool) -> Void)? = nil) {
         PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
@@ -67,41 +75,164 @@ class PhotoLibraryManager: NSObject, ObservableObject {
     }
     
     // MARK: - Backup Support Methods
-    func getAllAssets(mediaType: MediaType) async throws -> [PHAsset] {
-        let currentStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        handleAuthorizationStatus(currentStatus)
-        guard currentStatus == .authorized || currentStatus == .limited else {
-            throw NSError(domain: "PhotoLibraryManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "error.photo_library.no_access".localized])
-        }
-        
+    nonisolated private func makeAssetFetchOptions(mediaType: MediaType) -> PHFetchOptions {
         let fetchOptions = PHFetchOptions()
-        
-        // Metadata'yı önceden yükle - performans optimizasyonu
         fetchOptions.includeAssetSourceTypes = [.typeUserLibrary, .typeCloudShared]
         fetchOptions.includeHiddenAssets = false
-        
+
         switch mediaType {
         case .photosOnly:
             fetchOptions.predicate = NSPredicate(format: "mediaType = %d", PHAssetMediaType.image.rawValue)
         case .videosOnly:
             fetchOptions.predicate = NSPredicate(format: "mediaType = %d", PHAssetMediaType.video.rawValue)
         case .photosAndVideos:
-            fetchOptions.predicate = NSPredicate(format: "mediaType = %d OR mediaType = %d", 
-                                               PHAssetMediaType.image.rawValue, 
-                                               PHAssetMediaType.video.rawValue)
+            fetchOptions.predicate = NSPredicate(
+                format: "mediaType = %d OR mediaType = %d",
+                PHAssetMediaType.image.rawValue,
+                PHAssetMediaType.video.rawValue
+            )
         }
-        
+
         fetchOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-        
-        let fetchResult = PHAsset.fetchAssets(with: fetchOptions)
-        var assets: [PHAsset] = []
-        
-        fetchResult.enumerateObjects { asset, _, _ in
-            assets.append(asset)
+        return fetchOptions
+    }
+
+    func getAllAssets(mediaType: MediaType) async throws -> [PHAsset] {
+        try await fetchAssetsForBackup(mediaType: mediaType, albumIdentifiers: []).assets
+    }
+
+    func fetchAssetsForBackup(
+        mediaType: MediaType,
+        albumIdentifiers: [String]
+    ) async throws -> (assets: [PHAsset], allRequestedAlbumsFound: Bool) {
+        let currentStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        handleAuthorizationStatus(currentStatus)
+        guard currentStatus == .authorized || currentStatus == .limited else {
+            throw NSError(domain: "PhotoLibraryManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "error.photo_library.no_access".localized])
         }
-        
-        logger.info("📱 BackupFlow: \(assets.count) adet \(mediaType.displayName) bulundu")
-        return assets
+
+        let fetchOptions = makeAssetFetchOptions(mediaType: mediaType)
+        let requestedIDs = Array(Set(albumIdentifiers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
+
+        if requestedIDs.isEmpty {
+            let fetchResult = PHAsset.fetchAssets(with: fetchOptions)
+            var assets: [PHAsset] = []
+            assets.reserveCapacity(fetchResult.count)
+            fetchResult.enumerateObjects { asset, _, _ in
+                assets.append(asset)
+            }
+            logger.info("📱 BackupFlow: \(assets.count) adet \(mediaType.displayName) bulundu (Tüm Galeri)")
+            return (assets, true)
+        }
+
+        let collectionsResult = PHAssetCollection.fetchAssetCollections(
+            withLocalIdentifiers: requestedIDs,
+            options: nil
+        )
+        var collections: [PHAssetCollection] = []
+        var foundIDs = Set<String>()
+        collectionsResult.enumerateObjects { collection, _, _ in
+            collections.append(collection)
+            foundIDs.insert(collection.localIdentifier)
+        }
+
+        let allFound = foundIDs.count == requestedIDs.count
+        if !allFound {
+            logger.warning("⚠️ Seçilen albümlerden bazıları kütüphanede bulunamadı (\(foundIDs.count)/\(requestedIDs.count))")
+        }
+
+        var seenAssetIDs = Set<String>()
+        var deduplicatedAssets: [PHAsset] = []
+        for collection in collections {
+            let result = PHAsset.fetchAssets(in: collection, options: fetchOptions)
+            result.enumerateObjects { asset, _, _ in
+                if seenAssetIDs.insert(asset.localIdentifier).inserted {
+                    deduplicatedAssets.append(asset)
+                }
+            }
+        }
+
+        deduplicatedAssets.sort { lhs, rhs in
+            let lDate = lhs.creationDate ?? .distantPast
+            let rDate = rhs.creationDate ?? .distantPast
+            if lDate == rDate {
+                return lhs.localIdentifier < rhs.localIdentifier
+            }
+            return lDate < rDate
+        }
+
+        logger.info("📱 BackupFlow: Seçili \(collections.count) albümden \(deduplicatedAssets.count) adet \(mediaType.displayName) bulundu")
+        return (deduplicatedAssets, allFound)
+    }
+
+    func fetchAvailableAlbums(mediaType: MediaType) async -> [PhotoAlbumSummary] {
+        let currentStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        handleAuthorizationStatus(currentStatus)
+        guard currentStatus == .authorized || currentStatus == .limited else {
+            return []
+        }
+
+        return await Task.detached(priority: .userInitiated) { [weak self] in
+            guard let self else { return [] }
+            let assetOptions = self.makeAssetFetchOptions(mediaType: mediaType)
+            var summaries: [PhotoAlbumSummary] = []
+            var seenAlbumIDs = Set<String>()
+
+            let smartAlbumSpecs: [(PHAssetCollectionSubtype, String)] = [
+                (.smartAlbumFavorites, "heart.fill"),
+                (.smartAlbumScreenshots, "camera.viewfinder"),
+                (.smartAlbumSelfPortraits, "person.crop.square"),
+                (.smartAlbumLivePhotos, "livephoto"),
+                (.smartAlbumPanoramas, "pano"),
+                (.smartAlbumVideos, "video.fill"),
+                (.smartAlbumCinematic, "film"),
+                (.smartAlbumSlomoVideos, "slowmo"),
+                (.smartAlbumTimelapses, "timelapse")
+            ]
+
+            for (subtype, icon) in smartAlbumSpecs {
+                let result = PHAssetCollection.fetchAssetCollections(with: .smartAlbum, subtype: subtype, options: nil)
+                result.enumerateObjects { collection, _, _ in
+                    guard seenAlbumIDs.insert(collection.localIdentifier).inserted else { return }
+                    let count = PHAsset.fetchAssets(in: collection, options: assetOptions).count
+                    guard count > 0 else { return }
+                    let title = (collection.localizedTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !title.isEmpty else { return }
+                    summaries.append(
+                        PhotoAlbumSummary(
+                            id: collection.localIdentifier,
+                            title: title,
+                            assetCount: count,
+                            isSmartAlbum: true,
+                            systemImage: icon
+                        )
+                    )
+                }
+            }
+
+            var userAlbums: [PhotoAlbumSummary] = []
+            let albumResult = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil)
+            albumResult.enumerateObjects { collection, _, _ in
+                guard seenAlbumIDs.insert(collection.localIdentifier).inserted else { return }
+                let title = (collection.localizedTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !title.isEmpty else { return }
+                let count = PHAsset.fetchAssets(in: collection, options: assetOptions).count
+                let icon = collection.assetCollectionSubtype == .albumCloudShared ? "person.2.crop.square.stack" : "rectangle.stack"
+                userAlbums.append(
+                    PhotoAlbumSummary(
+                        id: collection.localIdentifier,
+                        title: title,
+                        assetCount: count,
+                        isSmartAlbum: false,
+                        systemImage: icon
+                    )
+                )
+            }
+
+            userAlbums.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            summaries.append(contentsOf: userAlbums)
+            return summaries
+        }.value
     }
 
     private func primaryResource(for asset: PHAsset) -> PHAssetResource? {

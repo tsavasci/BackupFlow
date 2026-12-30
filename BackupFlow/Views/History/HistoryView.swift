@@ -141,6 +141,7 @@ struct HistoryView: View {
         case .ftp: return "FTP"
         case .sftp: return "SFTP"
         case .webdav: return "WebDAV"
+        case .s3: return "S3"
         }
     }
 
@@ -171,6 +172,7 @@ private struct HistoryRow: View {
         case .ftp: return "FTP"
         case .sftp: return "SFTP"
         case .webdav: return "WebDAV"
+        case .s3: return "S3"
         case .none: return "—"
         }
     }

@@ -69,6 +69,8 @@ final class AppStoreScreenshots: XCTestCase {
         try shot()
         targetPicker.buttons["WebDAV"].tap()
         try shot()
+        targetPicker.buttons["S3"].tap()
+        try shot()
         app.buttons["sheet.close"].firstMatch.tap()
 
         // 6–7: History tab and History Detail

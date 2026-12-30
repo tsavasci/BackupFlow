@@ -128,15 +128,76 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         }
     }
     
+    static let interruptedWebDAVTaskIDsKey = "BackupFlow.InterruptedWebDAVTaskIDs"
+    static let interruptedWebDAVAttemptsKey = "BackupFlow.InterruptedWebDAVAttempts"
+    static let maxAutoResumeAttempts = 5
+
+    static func recordInterruptedWebDAVTasks(_ ids: [UUID], defaults: UserDefaults = .standard) {
+        guard !ids.isEmpty else { return }
+        var pending = Set(defaults.stringArray(forKey: interruptedWebDAVTaskIDsKey) ?? [])
+        var attempts = (defaults.dictionary(forKey: interruptedWebDAVAttemptsKey) as? [String: Int]) ?? [:]
+        for id in ids {
+            let key = id.uuidString
+            let nextAttempt = (attempts[key] ?? 0) + 1
+            if nextAttempt <= maxAutoResumeAttempts {
+                attempts[key] = nextAttempt
+                pending.insert(key)
+            } else {
+                pending.remove(key)
+            }
+        }
+        defaults.set(Array(pending), forKey: interruptedWebDAVTaskIDsKey)
+        defaults.set(attempts, forKey: interruptedWebDAVAttemptsKey)
+    }
+
+    static func pendingInterruptedWebDAVTaskIDs(defaults: UserDefaults = .standard) -> Set<UUID> {
+        let raw = defaults.stringArray(forKey: interruptedWebDAVTaskIDsKey) ?? []
+        return Set(raw.compactMap(UUID.init(uuidString:)))
+    }
+
+    @discardableResult
+    static func consumeInterruptedWebDAVTaskID(_ id: UUID, defaults: UserDefaults = .standard) -> Bool {
+        var pending = Set(defaults.stringArray(forKey: interruptedWebDAVTaskIDsKey) ?? [])
+        let removed = pending.remove(id.uuidString) != nil
+        if removed {
+            defaults.set(Array(pending), forKey: interruptedWebDAVTaskIDsKey)
+        }
+        return removed
+    }
+
+    static func clearInterruptedWebDAVTask(_ id: UUID, defaults: UserDefaults = .standard) {
+        let key = id.uuidString
+        var pending = Set(defaults.stringArray(forKey: interruptedWebDAVTaskIDsKey) ?? [])
+        pending.remove(key)
+        defaults.set(Array(pending), forKey: interruptedWebDAVTaskIDsKey)
+
+        var attempts = (defaults.dictionary(forKey: interruptedWebDAVAttemptsKey) as? [String: Int]) ?? [:]
+        attempts.removeValue(forKey: key)
+        defaults.set(attempts, forKey: interruptedWebDAVAttemptsKey)
+    }
+
+    func updateIdleTimerForActiveBackups() {
+        UIApplication.shared.isIdleTimerDisabled = !runningTaskIDs.isEmpty
+    }
+
     /// Resets tasks left in an in-progress state (`.preparing`, `.scanning`, `.uploading`)
     /// after an unexpected termination or app restart so the user can run or edit them again
-    /// without having to delete and recreate the job.
+    /// without having to delete and recreate the job. Interrupted WebDAV jobs are recorded
+    /// so they can auto-resume when the app returns to foreground or wakes via BGProcessingTask.
     @discardableResult
-    static func reconcileStaleRunningStatuses(in tasks: [BackupTask], excluding activeIDs: Set<UUID> = []) -> Int {
+    static func reconcileStaleRunningStatuses(
+        in tasks: [BackupTask],
+        excluding activeIDs: Set<UUID> = [],
+        defaults: UserDefaults = .standard
+    ) -> Int {
         var recovered = 0
+        var interruptedWebDAV: [UUID] = []
         for task in tasks where !activeIDs.contains(task.id) {
             switch task.backupStatus {
             case .preparing, .scanning, .uploading:
+                if (task.backupType == .webdav || task.backupType == .s3) && task.isEnabled && !task.isPaused {
+                    interruptedWebDAV.append(task.id)
+                }
                 task.backupStatus = .idle
                 task.progress = 0.0
                 task.currentFile = nil
@@ -144,6 +205,9 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
             case .idle, .completed, .failed, .cancelled:
                 break
             }
+        }
+        if !interruptedWebDAV.isEmpty {
+            recordInterruptedWebDAVTasks(interruptedWebDAV, defaults: defaults)
         }
         return recovered
     }
@@ -168,7 +232,9 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         let requireExternal = UserDefaults.standard.bool(forKey: "RequireExternalPower")
         var earliestBeginDate: Date? = nil
 
-        // earliestBeginDate'i doğrudan en yakın aktif görevin nextRunTime saatine kur
+        // earliestBeginDate'i doğrudan en yakın aktif görevin nextRunTime saatine kur;
+        // yarıda kalan bir WebDAV görevi varsa 60 sn sonrasına uyandırma planla.
+        let hasInterruptedWebDAV = !Self.pendingInterruptedWebDAVTaskIDs().isEmpty
         if let container = Self.sharedModelContainer {
             let context = ModelContext(container)
             if let tasks = try? context.fetch(FetchDescriptor<BackupTask>()) {
@@ -177,6 +243,14 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
                     let now = Date()
                     earliestBeginDate = earliest < now ? now.addingTimeInterval(60) : earliest
                 }
+            }
+        }
+        if hasInterruptedWebDAV {
+            let resumeDate = Date().addingTimeInterval(60)
+            if let current = earliestBeginDate {
+                earliestBeginDate = min(current, resumeDate)
+            } else {
+                earliestBeginDate = resumeDate
             }
         }
         
@@ -275,6 +349,8 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
                 SFTPService.shared.cancelCurrentTask()
             case .webdav:
                 WebDAVService.shared.cancelCurrentTask()
+            case .s3:
+                S3Service.shared.cancelCurrentTask()
             }
         }
         notifier.removeReminder(forTaskID: taskID)
@@ -284,6 +360,7 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         lastRunAtByTask[taskID] = nil
         userStartedTaskIDs[taskID] = nil
         wifiOverrideTaskIDs[taskID] = nil
+        Self.clearInterruptedWebDAVTask(taskID)
         if pendingStartTaskID == taskID { pendingStartTaskID = nil }
         if requestedDetailTaskID == taskID { requestedDetailTaskID = nil }
         if wifiConfirmationTaskID == taskID { wifiConfirmationTaskID = nil }
@@ -312,6 +389,8 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
             SFTPService.shared.cancelCurrentTask()
         case .webdav:
             WebDAVService.shared.cancelCurrentTask()
+        case .s3:
+            S3Service.shared.cancelCurrentTask()
         }
         
         // Update task status to cancelled
@@ -342,8 +421,8 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         case .sftp:
             backgroundExpirationTaskIDs.insert(task.id)
             SFTPService.shared.cancelForBackgroundExpiration()
-        case .webdav:
-            debugLog("ℹ️ BGTaskScheduler: WebDAV arka plan URLSession ile devam ediyor, iptal edilmedi: \(task.displayName)")
+        case .webdav, .s3:
+            debugLog("ℹ️ BGTaskScheduler: Arka plan URLSession ile devam ediyor, iptal edilmedi: \(task.displayName)")
             return
         }
         task.backupStatus = .cancelled
@@ -361,6 +440,7 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
     ///   - task: The backup task to run.
     ///   - ignoreWiFiRequirement: The user confirmed starting this run without Wi-Fi.
     public func startUserInitiatedBackup(task: BackupTask, ignoreWiFiRequirement: Bool = false) {
+        Self.clearInterruptedWebDAVTask(task.id)
         userStartedTaskIDs[task.id] = Date()
         if ignoreWiFiRequirement {
             wifiOverrideTaskIDs[task.id] = Date()
@@ -488,7 +568,7 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
                 // with the reminder's "Cancel"; for those, checkMissedTimers runs the task
                 // once the app comes forward, and the reminder covers the background.
                 // WebDAV has no reminder, so its timer still runs in the background.
-                if !isActive, taskToRun.backupType != .webdav {
+                if !isActive, taskToRun.backupType != .webdav && taskToRun.backupType != .s3 {
                     debugLog("ℹ️ BackupFlow: Uygulama aktif değil; zamanlayıcı yedeği başlatmadı: \(taskToRun.displayName)")
                     return
                 }
@@ -675,6 +755,22 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         
         debugLog("🔍 checkMissedTimers: \(tasks.count) görev kontrol ediliyor")
         
+        let interruptedWebDAVIDs = Self.pendingInterruptedWebDAVTaskIDs()
+        if !interruptedWebDAVIDs.isEmpty,
+           UIApplication.shared.applicationState == .active,
+           !isProcessing {
+            for task in tasks where interruptedWebDAVIDs.contains(task.id) {
+                guard (task.backupType == .webdav || task.backupType == .s3), task.isEnabled, !task.isPaused else {
+                    Self.clearInterruptedWebDAVTask(task.id)
+                    continue
+                }
+                guard !runningTaskIDs.contains(task.id) else { continue }
+                guard Self.consumeInterruptedWebDAVTaskID(task.id) else { continue }
+                debugLog("🔄 checkMissedTimers: Yarıda kalan WebDAV görevi otomatik devam ettiriliyor: \(task.displayName)")
+                try? await performBackup(task: task, bypassThrottle: true)
+            }
+        }
+
         for task in tasks {
             guard !task.isPaused, task.isEnabled else { continue }
             if case .manual = task.frequency { continue }
@@ -767,10 +863,15 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         }
         // iOS arka plan uyandırmalarında saat birkaç dakika erken veya geç tetiklenebilir;
         // 5 dakikalık tolerans penceresi (next <= now + 300) tanımlanır.
+        // Ayrıca önceki oturumda arka planda kesilen WebDAV görevleri (manuel dahil) otomatik devam ettirilir.
         let executionWindow = now.addingTimeInterval(300)
+        let interruptedWebDAVIDs = Self.pendingInterruptedWebDAVTaskIDs()
         let dueTasks = tasks.filter { task in
             guard !task.isPaused, task.isEnabled else { return false }
-            // Exclude manual tasks
+            if (task.backupType == .webdav || task.backupType == .s3) && interruptedWebDAVIDs.contains(task.id) {
+                return true
+            }
+            // Exclude manual tasks unless resuming an interrupted WebDAV job
             if case .manual = task.frequency { return false }
             if let next = task.nextRunTime { return next <= executionWindow }
             return false
@@ -789,6 +890,10 @@ final class BackupScheduler: NSObject, ObservableObject, UNUserNotificationCente
         var anySuccess = false
         for taskToRun in dueTasks {
             activeBackgroundTaskID = taskToRun.id
+            if (taskToRun.backupType == .webdav || taskToRun.backupType == .s3) && interruptedWebDAVIDs.contains(taskToRun.id) {
+                Self.consumeInterruptedWebDAVTaskID(taskToRun.id)
+                debugLog("🔄 BGTaskScheduler: Yarıda kalan arka plan URLSession görevi devam ettiriliyor: \(taskToRun.displayName)")
+            }
 
             
             debugLog("📱 BGTaskScheduler: Arka plan görevi başlatılıyor: \(taskToRun.displayName)")

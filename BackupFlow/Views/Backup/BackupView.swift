@@ -84,6 +84,10 @@ struct BackupView: View {
     @State private var showingRemoteFolderPicker = false
     @State private var showingLocalServerDiscovery = false
     @State private var showingKeyImporter = false
+    @State private var showingKeyPasteSheet = false
+    @State private var showingReplaceKeyConfirm = false
+    @State private var showingPhotoAlbumPicker = false
+    @State private var didCopyPublicKey = false
     @State private var keyImportError: String?
 
     private var screenTitle: String {
@@ -148,6 +152,33 @@ struct BackupView: View {
             allowsMultipleSelection: false
         ) { result in
             handleKeyImport(result)
+        }
+        .sheet(isPresented: $showingKeyPasteSheet) {
+            SFTPKeyPasteSheet { rawKey, label in
+                keyImportError = nil
+                if case .failure(let err) = form.applyImportedPrivateKey(rawKey, suggestedName: label) {
+                    keyImportError = err.localizedDescription
+                } else {
+                    connectionStatus = .idle
+                }
+            }
+        }
+        .sheet(isPresented: $showingPhotoAlbumPicker) {
+            PhotoAlbumPickerSheet(
+                mediaType: form.selectedMediaType,
+                selectedAlbumIDs: $form.selectedPhotoAlbumIDs,
+                selectedAlbumNamesSnapshot: $form.selectedPhotoAlbumNamesSnapshot
+            )
+        }
+        .alert("backup.sftp_replace_key_confirm_title".localized, isPresented: $showingReplaceKeyConfirm) {
+            Button("backup.sftp_generate_key".localized, role: .destructive) {
+                keyImportError = nil
+                form.generateNewEd25519Key()
+                connectionStatus = .idle
+            }
+            Button("alert.cancel".localized, role: .cancel) {}
+        } message: {
+            Text("backup.sftp_replace_key_confirm_message".localized)
         }
         .alert("backup.info_title".localized, isPresented: $showingSaveAlert) {
             Button("backup.ok".localized, role: .cancel) {
@@ -217,7 +248,9 @@ struct BackupView: View {
                 username: config.username,
                 password: config.password,
                 privateKey: config.privateKey,
-                passphrase: config.passphrase
+                passphrase: config.passphrase,
+                s3Bucket: config.s3Bucket,
+                s3Region: config.s3Region
             ) { selectedPath in
                 switch form.selectedTarget {
                 case .ftp:
@@ -226,6 +259,8 @@ struct BackupView: View {
                     form.sftpPath = selectedPath
                 case .webdav:
                     form.webdavPath = selectedPath
+                case .s3:
+                    form.s3Path = selectedPath
                 }
             }
         }
@@ -253,6 +288,19 @@ struct BackupView: View {
                         Text(type.displayName).tag(type)
                     }
                 }
+
+                Button {
+                    requestPhotoLibraryAccess()
+                    showingPhotoAlbumPicker = true
+                } label: {
+                    LabeledContent("backup.photo_albums.label".localized) {
+                        Text(form.photoAlbumsDisplaySummary)
+                            .foregroundStyle(form.selectedPhotoAlbumIDs.isEmpty ? .secondary : BF.ok)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .accessibilityIdentifier("backup.photo_albums_button")
 
                 Toggle("backup.photo_backup_include_icloud".localized, isOn: $form.includeICloudAssets)
 
@@ -307,6 +355,8 @@ struct BackupView: View {
                 sftpFields
             case .webdav:
                 webdavFields
+            case .s3:
+                s3Fields
             }
 
             Button {
@@ -416,21 +466,112 @@ struct BackupView: View {
                     .multilineTextAlignment(.trailing)
             }
         } else {
-            Button {
-                showingKeyImporter = true
+            Menu {
+                Button {
+                    if form.sftpPrivateKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        keyImportError = nil
+                        form.generateNewEd25519Key()
+                        connectionStatus = .idle
+                    } else {
+                        showingReplaceKeyConfirm = true
+                    }
+                } label: {
+                    Label("backup.sftp_generate_key".localized, systemImage: "key.radiowaves.forward")
+                }
+
+                Button {
+                    showingKeyImporter = true
+                } label: {
+                    Label("backup.sftp_import_key".localized, systemImage: "folder")
+                }
+
+                Button {
+                    showingKeyPasteSheet = true
+                } label: {
+                    Label("backup.sftp_paste_key".localized, systemImage: "doc.on.clipboard")
+                }
             } label: {
-                LabeledContent("backup.sftp_import_key".localized) {
-                    Text(form.sftpKeyName.isEmpty ? "form.choose".localized : form.sftpKeyName)
-                        .foregroundStyle(form.sftpKeyName.isEmpty ? BF.accent : BF.ok)
-                        .font(BF.monoSmall)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                LabeledContent("backup.sftp_auth_private_key".localized) {
+                    HStack(spacing: 6) {
+                        Text(form.sftpKeyName.isEmpty ? "form.choose".localized : form.sftpKeyName)
+                            .foregroundStyle(form.sftpKeyName.isEmpty ? BF.accent : BF.ok)
+                            .font(BF.monoSmall)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
+            .accessibilityIdentifier("backup.sftp_key_menu")
 
-            LabeledContent("backup.sftp_key_passphrase".localized) {
-                SecureField("backup.password".localized, text: $form.sftpKeyPassphrase)
-                    .multilineTextAlignment(.trailing)
+            if let inspection = form.sftpKeyInspection {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(inspection.algorithmName)
+                            .font(BF.monoSmall)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(BF.ok)
+                        Spacer()
+                        if let fp = inspection.fingerprintSHA256 {
+                            Text(fp)
+                                .font(BF.monoSmall)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+
+                    if let pubKey = inspection.publicKeyAuthorizedKeys {
+                        HStack(spacing: 12) {
+                            Button {
+                                UIPasteboard.general.string = pubKey
+                                didCopyPublicKey = true
+                                Task {
+                                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                                    didCopyPublicKey = false
+                                }
+                            } label: {
+                                Label(
+                                    didCopyPublicKey
+                                        ? "backup.sftp_public_key_copied".localized
+                                        : "backup.sftp_copy_public_key".localized,
+                                    systemImage: didCopyPublicKey ? "checkmark" : "doc.on.doc"
+                                )
+                                .font(BF.monoSmall)
+                                .foregroundStyle(didCopyPublicKey ? BF.ok : BF.accent)
+                            }
+                            .buttonStyle(.borderless)
+
+                            Spacer()
+
+                            ShareLink(item: pubKey) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(BF.monoSmall)
+                                    .foregroundStyle(BF.accent)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+
+                        Text("backup.sftp_authorized_keys_hint".localized)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 2)
+
+                if inspection.isEncrypted {
+                    LabeledContent("backup.sftp_key_passphrase".localized) {
+                        SecureField("backup.password".localized, text: $form.sftpKeyPassphrase)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+            } else if !form.sftpPrivateKey.isEmpty {
+                LabeledContent("backup.sftp_key_passphrase".localized) {
+                    SecureField("backup.password".localized, text: $form.sftpKeyPassphrase)
+                        .multilineTextAlignment(.trailing)
+                }
             }
 
             if let keyImportError {
@@ -482,6 +623,65 @@ struct BackupView: View {
 
         LabeledContent("form.remote_path".localized) {
             TextField("/", text: $form.webdavPath)
+                .multilineTextAlignment(.trailing)
+                .font(BF.mono)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+    }
+
+    @ViewBuilder
+    private var s3Fields: some View {
+        Picker("backup.s3_provider".localized, selection: $form.s3Preset) {
+            ForEach(S3ProviderPreset.allCases) { preset in
+                Text(preset.displayName).tag(preset)
+            }
+        }
+        .onChange(of: form.s3Preset) { _, newPreset in
+            form.applyS3Preset(newPreset)
+            connectionStatus = .idle
+        }
+
+        LabeledContent("backup.s3_endpoint".localized) {
+            TextField(form.s3Preset.endpointPlaceholder, text: $form.s3Endpoint)
+                .multilineTextAlignment(.trailing)
+                .font(BF.mono)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+        }
+
+        LabeledContent("backup.s3_bucket".localized) {
+            TextField("my-backups", text: $form.s3Bucket)
+                .multilineTextAlignment(.trailing)
+                .font(BF.mono)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+
+        LabeledContent("backup.s3_region".localized) {
+            TextField(form.s3Preset.defaultRegion, text: $form.s3Region)
+                .multilineTextAlignment(.trailing)
+                .font(BF.mono)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+
+        LabeledContent("backup.s3_access_key".localized) {
+            TextField("AKIA...", text: $form.s3AccessKeyID)
+                .multilineTextAlignment(.trailing)
+                .font(BF.mono)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+
+        LabeledContent("backup.s3_secret_key".localized) {
+            SecureField("backup.s3_secret_key".localized, text: $form.s3SecretAccessKey)
+                .multilineTextAlignment(.trailing)
+        }
+
+        LabeledContent("form.remote_path".localized) {
+            TextField("/", text: $form.s3Path)
                 .multilineTextAlignment(.trailing)
                 .font(BF.mono)
                 .textInputAutocapitalization(.never)
@@ -642,8 +842,12 @@ struct BackupView: View {
                     keyImportError = "backup.sftp_key_import_failed".localized
                     return
                 }
-                form.sftpPrivateKey = content
-                form.sftpKeyName = url.lastPathComponent
+                switch form.applyImportedPrivateKey(content, suggestedName: url.lastPathComponent) {
+                case .success:
+                    connectionStatus = .idle
+                case .failure(let err):
+                    keyImportError = err.localizedDescription
+                }
             } catch {
                 keyImportError = "backup.sftp_key_import_failed".localized
             }

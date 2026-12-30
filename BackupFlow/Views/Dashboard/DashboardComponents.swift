@@ -23,12 +23,19 @@ struct DashboardTheme {
         secondary: Color(red: 0.10, green: 0.72, blue: 0.88)
     )
 
+    static let s3 = DashboardTheme(
+        primary: Color(red: 0.16, green: 0.84, blue: 0.94),
+        secondary: Color(red: 0.22, green: 0.58, blue: 0.98)
+    )
+
     static func theme(for backupType: BackupType?) -> DashboardTheme {
         switch backupType {
         case .ftp:
             return .ftp
         case .sftp:
             return .sftp
+        case .s3:
+            return .s3
         case .webdav, .none:
             return .webDAV
         }

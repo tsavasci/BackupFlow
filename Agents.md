@@ -84,30 +84,7 @@ Bir göreve başlamadan önce bağlamı eksiksiz kurmak için şu referans dosya
 
 ---
 
-## 5. Sanal Ofis (`Ajan Ofisi`) Kadrosu ve Commit Kuralları (Zorunlu)
-
-### 5.1. Sanal Ofis Kadrosu (8 Ajan)
-- **Boss Atlas (`office-manager`):** Yönetici Masası — Görev dağılımı, koordinasyon ve nihai raporlama.
-- **Arch Swift (`ios-architect-dev`):** Masa 1 — iOS Baş Mimarı (SwiftUI, Concurrency, mimari düzen).
-- **Bug Hunter (`ios-debugger`):** Masa 2 — Debug, crash önleme, bellek sızıntıları ve performans.
-- **Test Guard (`ios-qa-tester`):** Masa 3 — QA, uç durum analizleri ve birim/UI testleri.
-- **Growth Maven (`aso-pr-specialist`):** Masa 4 — ASO, mağaza metinleri ve lansman stratejisi.
-- **Care Hero (`customer-support-lead`):** Masa 5 — Müşteri desteği, SSS, hata mesajları ve UX metinleri.
-- **Shield Ops (`security-privacy-auditor`):** Masa 6 — Güvenlik, Keychain, TOFU ve App Store gizlilik denetimi.
-- **Pixel Craft (`web-designer`):** Masa 7 — Web tasarımı ve frontend geliştiricisi (`BackupFlow-Website` & `docs/`).
-
-### 5.2. Kırmızı Çizgi Kuralları
-1. **🛑 Test Edilmemiş Kod Commit Edilemez:**
-   - **Xcode iOS Simülatöründe test edilmemiş ve `** TEST SUCCEEDED **` sonucu alınmamış hiçbir kod revizyonu kesinlikle commit veya push edilemez!**
-2. **🌐 Web Tasarım ve Dil Bütünlüğü:**
-   - Web sitesi (`BackupFlow-Website` ve `docs/`) üzerinde çalışan ajanlar, iOS Design System renklerini korur ve 12 dildeki `translations.js` ile `privacy-policy.html` uyumunu sağlar.
-3. **🏷️ Zorunlu Commit Başlığı (`Ajan Ofisi`):**
-   - Sanal ofis ajanlarının yaptığı tüm commit mesajlarında mutlaka **`Ajan Ofisi:`** başlığı yer almalıdır.
-   - Commit gövdesinde hangi ajanın hangi dosyayı geliştirdiği veya düzelttiği net olarak belirtilmelidir.
-
----
-
-## 6. Görev Sonrası Kontrol Listesi (Definition of Done)
+## 5. Görev Sonrası Kontrol Listesi (Definition of Done)
 
 Bir revizyonu tamamlamadan önce şu maddeleri doğrula:
 - [ ] Değişiklik FTP, SFTP ve WebDAV motorlarının üçünde de tutarlı çalışıyor mu?

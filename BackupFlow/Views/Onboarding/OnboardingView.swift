@@ -26,6 +26,7 @@ struct OnboardingView: View {
         case smartRestore
         case directBrowser
         case securityAndBackground
+        case s3AndPowerTools
     }
 
     private var slides: [Slide] {
@@ -57,6 +58,13 @@ struct OnboardingView: View {
                 title: "onboarding.slide4.title".localized,
                 subtitle: "onboarding.slide4.subtitle".localized,
                 kind: .securityAndBackground
+            ),
+            Slide(
+                id: 4,
+                badge: "onboarding.slide5.badge".localized,
+                title: "onboarding.slide5.title".localized,
+                subtitle: "onboarding.slide5.subtitle".localized,
+                kind: .s3AndPowerTools
             )
         ]
     }
@@ -255,6 +263,8 @@ struct OnboardingView: View {
             directBrowserPreview
         case .securityAndBackground:
             securityAndBackgroundPreview
+        case .s3AndPowerTools:
+            s3AndPowerToolsPreview
         }
     }
 
@@ -504,6 +514,38 @@ struct OnboardingView: View {
                 title: "onboarding.slide4.item3.title".localized,
                 subtitle: "onboarding.slide4.item3.subtitle".localized,
                 tint: BF.ok
+            )
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+        .background(BF.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(BF.line))
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - Slide 5: S3 Storage, Share Sheet & Power Tools (Native Form Rows)
+
+    private var s3AndPowerToolsPreview: some View {
+        VStack(spacing: 0) {
+            securityFeatureRow(
+                icon: "externaldrive.badge.icloud",
+                title: "onboarding.slide5.item1.title".localized,
+                subtitle: "onboarding.slide5.item1.subtitle".localized,
+                tint: BF.protoS3
+            )
+            Divider().overlay(BF.line)
+            securityFeatureRow(
+                icon: "square.and.arrow.up.fill",
+                title: "onboarding.slide5.item2.title".localized,
+                subtitle: "onboarding.slide5.item2.subtitle".localized,
+                tint: BF.accent
+            )
+            Divider().overlay(BF.line)
+            securityFeatureRow(
+                icon: "key.horizontal.fill",
+                title: "onboarding.slide5.item3.title".localized,
+                subtitle: "onboarding.slide5.item3.subtitle".localized,
+                tint: BF.protoSFTP
             )
         }
         .padding(.horizontal, 14)

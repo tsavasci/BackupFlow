@@ -156,6 +156,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Perform the backup in a background-safe way
         Task { @MainActor in
             WebDAVService.shared.updateBackgroundMode(isBackground: true)
+            S3Service.shared.updateBackgroundMode(isBackground: true)
             FTPService.shared.updateBackgroundMode(isBackground: true)
             SFTPService.shared.updateBackgroundMode(isBackground: true)
         }
@@ -175,10 +176,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             await BackupScheduler.shared.checkMissedTimers()
             
             let success = await BackupScheduler.shared.executeBackgroundTask()
+            var shareSuccess = false
+            if let container = BackupScheduler.sharedModelContainer {
+                shareSuccess = await ShareUploadCoordinator.shared.processPendingBatches(in: container, userInitiated: false)
+            }
             
             // Log completion status and duration
             let duration = Date().timeIntervalSince(startTime)
-            if success {
+            if success || shareSuccess {
                 debugLog("✅ BGTaskScheduler: Görev başarıyla tamamlandı.")
                 debugLog("   ⏱️ Toplam süre: \(String(format: "%.1f", duration)) saniye")
             } else {
@@ -196,9 +201,13 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) {
         debugLog("🌐 Background URLSession event received: \(identifier)")
         
-        // Store the completion handler for WebDAVService to call when background session completes
+        // Store the completion handler for WebDAVService / S3Service to call when background session completes
         DispatchQueue.main.async {
-            WebDAVService.shared.setBackgroundURLSessionCompletionHandler(completionHandler)
+            if identifier == S3Service.backgroundSessionIdentifier {
+                S3Service.shared.setBackgroundURLSessionCompletionHandler(completionHandler)
+            } else {
+                WebDAVService.shared.setBackgroundURLSessionCompletionHandler(completionHandler)
+            }
         }
     }
 
@@ -226,6 +235,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Start a background task to ensure we have enough time
         Task { @MainActor in
             WebDAVService.shared.updateBackgroundMode(isBackground: true)
+            S3Service.shared.updateBackgroundMode(isBackground: true)
             FTPService.shared.updateBackgroundMode(isBackground: true)
             SFTPService.shared.updateBackgroundMode(isBackground: true)
         }
@@ -269,10 +279,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             debugLog("   ⏳ Kalan arka plan süresi: \(remainingText) saniye")
             
             let success = await BackupScheduler.shared.executeBackgroundTask()
+            var shareSuccess = false
+            if let container = BackupScheduler.sharedModelContainer {
+                shareSuccess = await ShareUploadCoordinator.shared.processPendingBatches(in: container, userInitiated: false)
+            }
             
             // Log completion status and duration
             let duration = Date().timeIntervalSince(startTime)
-            if success {
+            if success || shareSuccess {
                 debugLog("✅ BGTaskScheduler: İşlem görevi başarıyla tamamlandı.")
                 debugLog("   ⏱️ Toplam süre: \(String(format: "%.1f", duration)) saniye")
             } else {
@@ -287,7 +301,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                 }
             }
             
-            complete(success)
+            complete(success || shareSuccess)
         }
     }
 }
@@ -374,11 +388,15 @@ struct BackupFlowApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .onOpenURL { url in
+                    ShareUploadCoordinator.shared.handleIncomingURL(url, container: sharedModelContainer)
+                }
         }
         .modelContainer(sharedModelContainer)
         .onChange(of: scenePhase) { (oldPhase: ScenePhase, newPhase: ScenePhase) in
             if newPhase == .background {
                 WebDAVService.shared.updateBackgroundMode(isBackground: true)
+                S3Service.shared.updateBackgroundMode(isBackground: true)
                 FTPService.shared.updateBackgroundMode(isBackground: true)
                 SFTPService.shared.updateBackgroundMode(isBackground: true)
                 if BackupScheduler.shared.isProcessing {
@@ -397,10 +415,19 @@ struct BackupFlowApp: App {
             } else if newPhase == .active {
                 debugLog("📱 BackupFlow: App foreground'a geldi")
                 WebDAVService.shared.updateBackgroundMode(isBackground: false)
+                S3Service.shared.updateBackgroundMode(isBackground: false)
                 FTPService.shared.updateBackgroundMode(isBackground: false)
                 SFTPService.shared.updateBackgroundMode(isBackground: false)
                 // A reminder's "Start" action opened the app; run that backup now.
                 BackupScheduler.shared.startPendingNotificationBackup()
+
+                // Process any queued Share Sheet uploads automatically when foregrounded
+                Task {
+                    _ = await ShareUploadCoordinator.shared.processPendingBatches(
+                        in: sharedModelContainer,
+                        userInitiated: false
+                    )
+                }
                 
                 // Missed timer kontrolü
                 Task {

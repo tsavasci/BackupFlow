@@ -86,6 +86,15 @@ final class RestoreService {
                 username: username,
                 password: password.isEmpty ? nil : password
             )
+        case .s3:
+            try await S3Service.shared.connect(
+                endpoint: task.serverHost,
+                port: task.serverPort,
+                bucket: task.s3BucketName ?? "",
+                region: task.s3Region,
+                accessKeyID: username ?? "",
+                secretAccessKey: password
+            )
         }
     }
 
@@ -98,6 +107,8 @@ final class RestoreService {
             items = try await SFTPService.shared.listDirectory(at: path)
         case .webdav:
             items = try await WebDAVService.shared.listDirectory(at: path)
+        case .s3:
+            items = try await S3Service.shared.listDirectory(at: path)
         }
 
         return items
@@ -218,6 +229,8 @@ final class RestoreService {
             try await SFTPService.shared.downloadFile(remotePath: remotePath, to: localURL)
         case .webdav:
             try await WebDAVService.shared.downloadFile(remotePath: remotePath, to: localURL)
+        case .s3:
+            try await S3Service.shared.downloadFile(remotePath: remotePath, to: localURL)
         }
     }
 

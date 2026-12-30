@@ -31,7 +31,13 @@ struct MainTabView: View {
     /// A Wi-Fi-only task the user tried to start while not on Wi-Fi.
     @State private var wifiConfirmationTask: BackupTask?
     @State private var restoreTask: BackupTask?
+    @State private var shareCoordinator = ShareUploadCoordinator.shared
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    private var shareTargetsFingerprint: String {
+        tasks.map { "\($0.id.uuidString)|\($0.displayName)|\($0.backupType.rawValue)|\($0.serverHost)|\($0.serverPort)|\($0.destinationPath)" }
+            .joined(separator: ";")
+    }
 
     // MARK: - Derived Home State
 
@@ -161,10 +167,17 @@ struct MainTabView: View {
         .tint(BF.accent)
         .preferredColorScheme(.dark)
         .onAppear {
+            ShareUploadCoordinator.syncTargets(from: tasks)
             if onboardingLastSeenVersion != OnboardingView.currentOnboardingVersion,
                !Self.isRunningAutomatedTests {
                 showOnboarding = true
             }
+        }
+        .onChange(of: shareTargetsFingerprint) { _, _ in
+            ShareUploadCoordinator.syncTargets(from: tasks)
+        }
+        .sheet(isPresented: $shareCoordinator.isPresentingStatusSheet) {
+            ShareUploadStatusSheet(coordinator: shareCoordinator)
         }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView {
@@ -315,10 +328,18 @@ struct MainTabView: View {
         case .ftp: return "FTP"
         case .sftp: return "SFTP"
         case .webdav: return "WebDAV"
+        case .s3: return "S3"
         }
     }
 
     private func hostLabel(for task: BackupTask) -> String {
+        if task.backupType == .s3 {
+            let endpointHost = URL(string: task.serverHost)?.host ?? task.serverHost
+            if let bucket = task.s3BucketName, !bucket.isEmpty {
+                return "\(bucket) · \(endpointHost)"
+            }
+            return endpointHost
+        }
         if task.backupType == .webdav {
             let parsedHost = URL(string: task.serverHost)?.host ?? task.serverHost
             let clean = parsedHost.isEmpty ? task.serverHost : parsedHost

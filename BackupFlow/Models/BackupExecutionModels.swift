@@ -10,6 +10,7 @@ struct BackupExecutionOptions: Codable, Equatable {
     var allowedEndTime: ScheduleTime?
     var photoFolderStructure: PhotoFolderStructure = .flat
     var preserveOriginalPhotoFormat: Bool = false
+    var selectedPhotoAlbumIDs: [String] = []
 
     nonisolated static let defaults = BackupExecutionOptions(
         isDryRun: false,
@@ -20,7 +21,8 @@ struct BackupExecutionOptions: Codable, Equatable {
         allowedStartTime: nil,
         allowedEndTime: nil,
         photoFolderStructure: .flat,
-        preserveOriginalPhotoFormat: false
+        preserveOriginalPhotoFormat: false,
+        selectedPhotoAlbumIDs: []
     )
 
     static func forTask(_ task: BackupTask, isDryRun: Bool = false) -> BackupExecutionOptions {
@@ -33,7 +35,8 @@ struct BackupExecutionOptions: Codable, Equatable {
             allowedStartTime: task.allowedStartTime,
             allowedEndTime: task.allowedEndTime,
             photoFolderStructure: task.photoFolderStructure,
-            preserveOriginalPhotoFormat: task.preserveOriginalPhotoFormat
+            preserveOriginalPhotoFormat: task.preserveOriginalPhotoFormat,
+            selectedPhotoAlbumIDs: task.selectedPhotoAlbumIDs
         )
     }
 
@@ -45,8 +48,15 @@ struct BackupExecutionOptions: Codable, Equatable {
         isDryRun
     }
 
-    func permitsPhotoOrphanDeletion(hasFullLibraryAccess: Bool, visibleAssetCount: Int) -> Bool {
-        deletionPolicy == .mirror && hasFullLibraryAccess && visibleAssetCount > 0
+    func permitsPhotoOrphanDeletion(
+        hasFullLibraryAccess: Bool,
+        visibleAssetCount: Int,
+        allSelectedAlbumsAvailable: Bool = true
+    ) -> Bool {
+        deletionPolicy == .mirror
+            && hasFullLibraryAccess
+            && visibleAssetCount > 0
+            && allSelectedAlbumsAvailable
     }
 }
 

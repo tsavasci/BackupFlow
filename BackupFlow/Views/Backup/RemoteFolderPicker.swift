@@ -9,6 +9,8 @@ struct RemoteFolderPicker: View {
     let password: String?
     var privateKey: String? = nil
     var passphrase: String? = nil
+    var s3Bucket: String? = nil
+    var s3Region: String? = nil
     let onSelect: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -82,6 +84,15 @@ struct RemoteFolderPicker: View {
                 )
             case .webdav:
                 try await WebDAVService.shared.connect(host: host, port: port, username: username, password: password)
+            case .s3:
+                try await S3Service.shared.connect(
+                    endpoint: host,
+                    port: port,
+                    bucket: s3Bucket ?? "",
+                    region: s3Region,
+                    accessKeyID: username ?? "",
+                    secretAccessKey: password ?? ""
+                )
             }
             try await loadFolders()
         } catch {
@@ -114,6 +125,8 @@ struct RemoteFolderPicker: View {
             items = try await SFTPService.shared.listDirectory(at: currentPath)
         case .webdav:
             items = try await WebDAVService.shared.listDirectory(at: currentPath)
+        case .s3:
+            items = try await S3Service.shared.listDirectory(at: currentPath)
         }
         folders = items.filter(\.isDirectory).sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

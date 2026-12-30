@@ -40,6 +40,15 @@ struct TaskDetailView: View {
                         : URL(fileURLWithPath: task.sourcePath ?? "").lastPathComponent
                 )
                 if task.sourcePath == "PHOTOS_LIBRARY" {
+                    let albumSummary: String = {
+                        let ids = task.selectedPhotoAlbumIDs
+                        guard !ids.isEmpty else { return "backup.photo_albums.all_library".localized }
+                        if let snapshot = task.selectedPhotoAlbumNamesSnapshot, !snapshot.isEmpty {
+                            return snapshot
+                        }
+                        return "backup.photo_albums.selected_count".localized(with: ids.count)
+                    }()
+                    LabeledContent("backup.photo_albums.label".localized, value: albumSummary)
                     LabeledContent("backup.photo_folder_structure".localized, value: task.photoFolderStructure.displayName)
                     if task.preserveOriginalPhotoFormat {
                         LabeledContent("backup.preserve_original_format".localized, value: "backup.ok".localized)
@@ -78,12 +87,42 @@ struct TaskDetailView: View {
                 LabeledContent("task.details.server".localized) {
                     Text(task.ftpHost).font(BF.mono)
                 }
-                LabeledContent("task.details.port".localized) {
-                    Text(String(task.ftpPort)).font(BF.mono).monospacedDigit()
+                if task.backupType == .s3 {
+                    if let bucket = task.s3BucketName, !bucket.isEmpty {
+                        LabeledContent("backup.s3_bucket".localized) {
+                            Text(bucket).font(BF.mono)
+                        }
+                    }
+                    if let region = task.s3Region, !region.isEmpty {
+                        LabeledContent("backup.s3_region".localized) {
+                            Text(region).font(BF.mono)
+                        }
+                    }
+                    LabeledContent("backup.s3_access_key".localized) {
+                        Text(task.ftpUsername).font(BF.mono)
+                    }
+                } else {
+                    LabeledContent("task.details.port".localized) {
+                        Text(String(task.ftpPort)).font(BF.mono).monospacedDigit()
+                    }
+                    LabeledContent("task.details.user".localized) {
+                        Text(task.isAnonymous ? "task.details.anonymous".localized : task.ftpUsername)
+                            .font(BF.mono)
+                    }
                 }
-                LabeledContent("task.details.user".localized) {
-                    Text(task.isAnonymous ? "task.details.anonymous".localized : task.ftpUsername)
-                        .font(BF.mono)
+                if task.backupType == .sftp {
+                    let authValue: String = {
+                        guard task.sftpAuthMethod == .privateKey else {
+                            return task.sftpAuthMethod.displayName
+                        }
+                        if let keyName = task.sftpKeyName, !keyName.isEmpty {
+                            return "\(task.sftpAuthMethod.displayName) (\(keyName))"
+                        }
+                        return task.sftpAuthMethod.displayName
+                    }()
+                    LabeledContent("backup.sftp_auth_method".localized) {
+                        Text(authValue).font(BF.mono)
+                    }
                 }
             } header: {
                 sectionLabel("task.details.server_section".localized.uppercased())

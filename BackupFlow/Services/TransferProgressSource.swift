@@ -15,3 +15,4 @@ protocol TransferProgressSource: AnyObject {
 extension FTPService: TransferProgressSource {}
 extension SFTPService: TransferProgressSource {}
 extension WebDAVService: TransferProgressSource {}
+extension S3Service: TransferProgressSource {}

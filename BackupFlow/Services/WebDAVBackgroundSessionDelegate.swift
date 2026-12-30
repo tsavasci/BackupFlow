@@ -80,10 +80,26 @@ final class WebDAVBackgroundSessionDelegate: NSObject, URLSessionDelegate, URLSe
         didReceive challenge: URLAuthenticationChallenge,
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
+        handle(challenge: challenge, completionHandler: completionHandler)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        handle(challenge: challenge, completionHandler: completionHandler)
+    }
+
+    func handle(
+        challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
         // Handle Basic or Digest auth using stored credential if present
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic ||
             challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPDigest {
-            if let cred = self.credential {
+            if challenge.previousFailureCount == 0, let cred = self.credential {
                 completionHandler(.useCredential, cred)
             } else {
                 completionHandler(.performDefaultHandling, nil)

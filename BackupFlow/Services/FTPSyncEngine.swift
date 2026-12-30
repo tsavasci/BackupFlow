@@ -379,7 +379,11 @@ struct FTPSyncEngine {
         var result = FTPSyncResult()
 
         setCurrentFile("backup.current_file.scanning_library".localized)
-        let assets = try await photoManager.getAllAssets(mediaType: mediaType)
+        let assetFetch = try await photoManager.fetchAssetsForBackup(
+            mediaType: mediaType,
+            albumIdentifiers: options.selectedPhotoAlbumIDs
+        )
+        let assets = assetFetch.assets
         let totalCount = assets.count
 
         debugLog("📸 BackupFlow: \(totalCount) medya dosyası bulundu")
@@ -559,7 +563,8 @@ struct FTPSyncEngine {
         }
         let canDeletePhotoOrphans = options.permitsPhotoOrphanDeletion(
             hasFullLibraryAccess: photoManager.hasFullLibraryAccess,
-            visibleAssetCount: assets.count
+            visibleAssetCount: assets.count,
+            allSelectedAlbumsAvailable: assetFetch.allRequestedAlbumsFound
         )
 
         if !canDeletePhotoOrphans && options.deletionPolicy == .mirror {

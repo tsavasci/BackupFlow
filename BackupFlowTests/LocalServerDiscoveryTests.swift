@@ -28,46 +28,60 @@ final class LocalServerDiscoveryTests: XCTestCase {
         return (unwrapped, expectedHash)
     }
 
-    func testWebDAVTrustEvaluatorReadOnlyProbeDoesNotPinAndDetectsMismatch() throws {
+    func testWebDAVTrustEvaluatorReadOnlyProbeDoesNotPinAndDetectsMismatch() async throws {
         let host = "unit-test-probe-\(UUID().uuidString).local"
         let port = 5006
         defer { WebDAVCertificateStore.shared.delete(host: host, port: port) }
 
-        let (trustA, hashA) = try makeTestSecTrust(seed: "A")
-        let (trustB, _) = try makeTestSecTrust(seed: "B")
-        let evaluator = WebDAVServerTrustEvaluator(systemTrustEvaluator: { _ in false })
+        let certDataA = try Self.sampleSelfSignedCertDER(variant: "A")
+        let certDataB = try Self.sampleSelfSignedCertDER(variant: "B")
 
-        // Read-only discovery probe must report untrustedSelfSigned and leave Keychain empty
-        let initial = evaluator.inspectDiscoveryProbeTrust(trustA, host: host, port: port)
-        XCTAssertEqual(initial, .untrustedSelfSigned(fingerprint: hashA))
-        XCTAssertNil(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port))
+        try await Task.detached(priority: .userInitiated) {
+            let certA = try XCTUnwrap(SecCertificateCreateWithData(nil, certDataA as CFData))
+            var rawTrustA: SecTrust?
+            XCTAssertEqual(SecTrustCreateWithCertificates(certA, SecPolicyCreateBasicX509(), &rawTrustA), errSecSuccess)
+            let trustA = try XCTUnwrap(rawTrustA)
+            let hashA = Data(SHA256.hash(data: certDataA)).base64EncodedString()
 
-        // First real connection pins via TOFU and reports isNewTOFUPin = true
-        let lock = NSLock()
-        nonisolated(unsafe) var callbackFingerprint: String?
-        let firstConn = evaluator.evaluateConnectionTrust(trustA, host: host, port: port) { fp in
-            lock.lock()
-            callbackFingerprint = fp
-            lock.unlock()
-        }
-        XCTAssertEqual(firstConn.disposition, .useCredential)
-        XCTAssertTrue(firstConn.isNewTOFUPin)
-        XCTAssertEqual(callbackFingerprint, hashA)
-        XCTAssertEqual(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port), hashA)
+            let certB = try XCTUnwrap(SecCertificateCreateWithData(nil, certDataB as CFData))
+            var rawTrustB: SecTrust?
+            XCTAssertEqual(SecTrustCreateWithCertificates(certB, SecPolicyCreateBasicX509(), &rawTrustB), errSecSuccess)
+            let trustB = try XCTUnwrap(rawTrustB)
 
-        // Subsequent probe sees pinnedTOFU for cert A, and certificateMismatch for cert B
-        XCTAssertEqual(evaluator.inspectDiscoveryProbeTrust(trustA, host: host, port: port), .pinnedTOFU(fingerprint: hashA))
-        if case .certificateMismatch = evaluator.inspectDiscoveryProbeTrust(trustB, host: host, port: port) {
-            // expected
-        } else {
-            XCTFail("Expected certificateMismatch on changed self-signed cert")
-        }
+            let evaluator = WebDAVServerTrustEvaluator(systemTrustEvaluator: { _ in false })
 
-        // Review Focus #5: real connection with changed cert B MUST cancel and preserve stored hashA
-        let mismatchConn = evaluator.evaluateConnectionTrust(trustB, host: host, port: port)
-        XCTAssertEqual(mismatchConn.disposition, .cancelAuthenticationChallenge)
-        XCTAssertNotNil(mismatchConn.error)
-        XCTAssertEqual(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port), hashA)
+            // Read-only discovery probe must report untrustedSelfSigned and leave Keychain empty
+            let initial = evaluator.inspectDiscoveryProbeTrust(trustA, host: host, port: port)
+            XCTAssertEqual(initial, .untrustedSelfSigned(fingerprint: hashA))
+            XCTAssertNil(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port))
+
+            // First real connection pins via TOFU and reports isNewTOFUPin = true
+            let lock = NSLock()
+            nonisolated(unsafe) var callbackFingerprint: String?
+            let firstConn = evaluator.evaluateConnectionTrust(trustA, host: host, port: port) { fp in
+                lock.lock()
+                callbackFingerprint = fp
+                lock.unlock()
+            }
+            XCTAssertEqual(firstConn.disposition, .useCredential)
+            XCTAssertTrue(firstConn.isNewTOFUPin)
+            XCTAssertEqual(callbackFingerprint, hashA)
+            XCTAssertEqual(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port), hashA)
+
+            // Subsequent probe sees pinnedTOFU for cert A, and certificateMismatch for cert B
+            XCTAssertEqual(evaluator.inspectDiscoveryProbeTrust(trustA, host: host, port: port), .pinnedTOFU(fingerprint: hashA))
+            if case .certificateMismatch = evaluator.inspectDiscoveryProbeTrust(trustB, host: host, port: port) {
+                // expected
+            } else {
+                XCTFail("Expected certificateMismatch on changed self-signed cert")
+            }
+
+            // Review Focus #5: real connection with changed cert B MUST cancel and preserve stored hashA
+            let mismatchConn = evaluator.evaluateConnectionTrust(trustB, host: host, port: port)
+            XCTAssertEqual(mismatchConn.disposition, .cancelAuthenticationChallenge)
+            XCTAssertNotNil(mismatchConn.error)
+            XCTAssertEqual(WebDAVCertificateStore.shared.storedFingerprint(host: host, port: port), hashA)
+        }.value
     }
 
     func testNormalizeWebDAVPathHandlesMissingAndTrailingSlashes() {

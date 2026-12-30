@@ -1022,7 +1022,11 @@ final class WebDAVService: NSObject, FileProviderDelegate {
             try await ensureDirectoryExists(at: remoteBasePath)
         }
 
-        let assets = try await photoLibraryManager.getAllAssets(mediaType: mediaType)
+        let assetFetch = try await photoLibraryManager.fetchAssetsForBackup(
+            mediaType: mediaType,
+            albumIdentifiers: options.selectedPhotoAlbumIDs
+        )
+        let assets = assetFetch.assets
         var result = FTPService.SyncResult()
 
         guard !assets.isEmpty else {
@@ -1066,7 +1070,8 @@ final class WebDAVService: NSObject, FileProviderDelegate {
 
         let canDeletePhotoOrphans = failedUploads == 0 && options.permitsPhotoOrphanDeletion(
             hasFullLibraryAccess: photoLibraryManager.hasFullLibraryAccess,
-            visibleAssetCount: assets.count
+            visibleAssetCount: assets.count,
+            allSelectedAlbumsAvailable: assetFetch.allRequestedAlbumsFound
         )
         if !canDeletePhotoOrphans && options.deletionPolicy == .mirror {
             logger.warning("Skipping orphan photo deletion because the source snapshot is unsafe or one or more uploads failed.")

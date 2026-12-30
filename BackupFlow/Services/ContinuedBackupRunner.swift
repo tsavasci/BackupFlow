@@ -106,7 +106,7 @@ final class ContinuedBackupRunner {
                     FTPService.shared.cancelCurrentTask()
                 case .sftp:
                     SFTPService.shared.cancelCurrentTask()
-                case .webdav:
+                case .webdav, .s3:
                     break
                 }
             }

@@ -258,9 +258,17 @@ struct SmartRestoreView: View {
             case .ftp: return "FTP"
             case .sftp: return "SFTP"
             case .webdav: return "WebDAV"
+            case .s3: return "S3"
             }
         }()
         let host: String = {
+            if task.backupType == .s3 {
+                let endpointHost = URL(string: task.serverHost)?.host ?? task.serverHost
+                if let bucket = task.s3BucketName, !bucket.isEmpty {
+                    return "\(bucket) · \(endpointHost)"
+                }
+                return endpointHost
+            }
             if task.backupType == .webdav {
                 return URL(string: task.serverHost)?.host ?? task.serverHost
             }

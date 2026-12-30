@@ -15,12 +15,14 @@ enum BF {
     static let protoSFTP   = Color(red: 0.18, green: 0.58, blue: 0.36)
     static let protoWebDAV = Color(red: 0.48, green: 0.46, blue: 0.96)
     static let protoFTP    = Color(red: 0.96, green: 0.58, blue: 0.22)
+    static let protoS3     = Color(red: 0.16, green: 0.78, blue: 0.88)
 
     static func protocolColor(_ proto: String) -> Color {
         switch proto.uppercased() {
         case "SFTP": return protoSFTP
         case "WEBDAV": return protoWebDAV
         case "FTP": return protoFTP
+        case "S3": return protoS3
         default: return .secondary
         }
     }
