@@ -32,7 +32,9 @@ final class BackupFlowUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        app.buttons["dashboard.add"].tap()
+        let add = app.navigationBars.buttons["dashboard.add"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
         let save = app.buttons["backup.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertFalse(save.isEnabled)

@@ -568,6 +568,7 @@ img {
     padding-top: 48px;
     padding-bottom: 96px;
     border-top: 1px solid var(--border);
+    overflow-x: clip;
 }
 
 .video-showcase-wrapper {
@@ -578,7 +579,7 @@ img {
 
 .video-showcase-glow {
     position: absolute;
-    inset: -30px;
+    inset: 0;
     background: radial-gradient(ellipse at center, rgba(107, 158, 255, 0.18) 0%, rgba(77, 199, 128, 0.08) 45%, transparent 70%);
     filter: blur(50px);
     pointer-events: none;
